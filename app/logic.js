@@ -66,13 +66,21 @@ export function sottocategorieDi(categoria, categorie, tipo) {
 
 // Importi come li scrive il foglio: 1.538,16 €
 export function formatEuro(n) {
-  const segno = n < 0 ? '-' : '';
-  const [intero, decimali] = Math.abs(n).toFixed(2).split('.');
+  const c = Math.round(Math.abs(n) * 100);
+  const segno = n < 0 && c > 0 ? '-' : '';
+  const [intero, decimali] = (c / 100).toFixed(2).split('.');
   return `${segno}${intero.replace(/\B(?=(\d{3})+(?!\d))/g, '.')},${decimali} €`;
 }
 
 function centesimi(n) {
   return Math.round(n * 100);
+}
+
+// Importo positivo, finito, con al massimo due decimali esatti
+// (0.1 + 0.2 = 0.30000000000000004 non passa: l'app deve arrotondare prima).
+export function importoValido(n) {
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 1e9
+    && centesimi(n) / 100 === n;
 }
 
 // Restituisce l'elenco degli errori; vuoto se il movimento si può scrivere.
@@ -88,8 +96,8 @@ export function validaMovimento(m, categorie, opzioni = {}) {
 
   if (typeof m.importo !== 'number' || !Number.isFinite(m.importo) || m.importo <= 0) {
     errori.push('Importo mancante o non positivo');
-  } else if (Math.abs(m.importo * 100 - centesimi(m.importo)) > 1e-6) {
-    errori.push('Importo con più di due decimali');
+  } else if (!importoValido(m.importo)) {
+    errori.push('Importo con più di due decimali o troppo grande');
   }
 
   if (!m.conto) errori.push('Conto mancante');
@@ -132,6 +140,7 @@ export function dividiConMoglie(m, pagato) {
   if (pagato !== 'io' && pagato !== 'lei') throw new Error(`dividiConMoglie: chi ha pagato? ${pagato}`);
   if (m.tipo !== 'Uscita') throw new Error('dividiConMoglie: si dividono solo le uscite');
   if (m.categoria === 'Conti famiglia') throw new Error('dividiConMoglie: la spesa è già in Conti famiglia');
+  if (!importoValido(m.importo) || m.importo < 0.02) throw new Error('dividiConMoglie: importo non valido');
 
   const totale = centesimi(m.importo);
   const mia = Math.ceil(totale / 2);
@@ -140,12 +149,13 @@ export function dividiConMoglie(m, pagato) {
   const tot = formatEuro(totale / 100);
 
   if (pagato === 'lei') {
-    return [{ ...m, importo: mia / 100, note: `metà mia di ${tot}, pagato dalla moglie${coda}` }];
+    return [{ ...m, data: new Date(m.data), importo: mia / 100, note: `metà mia di ${tot}, pagato dalla moglie${coda}` }];
   }
   return [
-    { ...m, importo: mia / 100, note: `metà mia di ${tot} (vedi {altro})${coda}` },
+    { ...m, data: new Date(m.data), importo: mia / 100, note: `metà mia di ${tot} (vedi {altro})${coda}` },
     {
       ...m,
+      data: new Date(m.data),
       categoria: 'Conti famiglia',
       sottocategoria: 'Moglie',
       statoRimborso: '',

@@ -120,7 +120,7 @@ test('validaMovimento: categoria del tipo sbagliato = errore', () => {
 });
 
 test('validaMovimento: importo zero, negativo, con più di due decimali o non numero', () => {
-  for (const importo of [0, -5, 1.234, NaN, '12']) {
+  for (const importo of [0, -5, 1.234, NaN, '12', 0.1 + 0.2, 2e9]) {
     assert.ok(validaMovimento(base({ importo }), CATEGORIE).some((e) => /importo/i.test(e)), String(importo));
   }
 });
@@ -225,6 +225,20 @@ test('dividiConMoglie rifiuta una spesa già in Conti famiglia', () => {
   assert.throws(() => dividiConMoglie(base({ categoria: 'Conti famiglia', sottocategoria: 'Moglie' }), 'io'));
 });
 
+test('dividiConMoglie rifiuta importi non validi o non divisibili', () => {
+  for (const importo of [1.005, NaN, -4, 0, 0.01]) {
+    assert.throws(() => dividiConMoglie(base({ importo }), 'io'), String(importo));
+  }
+});
+
+test('dividiConMoglie: le due righe non condividono la stessa data', () => {
+  const m = base({ importo: 30 });
+  const [a, b] = dividiConMoglie(m, 'io');
+  assert.notEqual(a.data, b.data);
+  assert.notEqual(a.data, m.data);
+  assert.ok(stessoGiorno(a.data, m.data) && stessoGiorno(b.data, m.data));
+});
+
 // --- formatEuro ------------------------------------------------------------
 
 test('formatEuro scrive gli importi come nel foglio', () => {
@@ -232,4 +246,5 @@ test('formatEuro scrive gli importi come nel foglio', () => {
   assert.equal(formatEuro(117.59), '117,59 €');
   assert.equal(formatEuro(1538.16), '1.538,16 €');
   assert.equal(formatEuro(-643.16), '-643,16 €');
+  assert.equal(formatEuro(-0.001), '0,00 €');
 });
