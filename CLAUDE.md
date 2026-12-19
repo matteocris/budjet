@@ -2,6 +2,9 @@
 
 Rispondi sempre in italiano, con tono diretto e professionale. Spiega il ragionamento dietro le scelte.
 
+## Dove si lavora
+Tutto il lavoro sta dentro `~/claude-locale`: questo progetto è in `~/claude-locale/budjet`. Non creare, clonare o scaricare file fuori da `~/claude-locale` (né in Documents, né in Download, né sulla Scrivania). Gli strumenti si installano con Homebrew e npm come di consueto, ma ogni file di lavoro resta qui.
+
 ## Chi è l'utente
 Matteo non sa programmare. Ogni passaggio tecnico lo fai tu: scrivi i file, esegui i comandi, fai commit e push. A lui chiedi solo decisioni, prove sull'iPhone e le azioni che deve fare per forza lui (accessi, autorizzazioni, codici segreti). Quando gli chiedi qualcosa, scrivilo in frasi intere e senza gergo.
 
