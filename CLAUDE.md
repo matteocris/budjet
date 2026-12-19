@@ -26,7 +26,8 @@ Da evitare: dati scritti male nel foglio (sottocategoria incoerente, ID duplicat
 
 ## Il foglio
 - ID: `19Xqks9Heq9_kB_rbd45J7JMqzRauJM5yZj8xwAmbcrA`.
-- Scheda Movimenti, colonne A–L scritte da app e script: ID, Data, Ciclo, Tipo, Conto, Conto destinazione, Categoria, Sottocategoria, Descrizione, Importo, Stato rimborso, Note. Colonne M (Gruppo) e N (Netto) sono formule: non toccarle mai.
+- Scheda Movimenti, colonne A–N: ID, Data, Ciclo, Tipo, Conto, Conto destinazione, Categoria, Sottocategoria, Descrizione, Importo, Stato rimborso, Note, Gruppo, Netto. App e script scrivono solo A, B e D–L. C (Ciclo), M (Gruppo) e N (Netto) sono formule ARRAYFORMULA scritte nella riga 1: non toccarle mai, scriverci sopra le rompe per tutto il foglio.
+- La web app vecchia (script legato al foglio, codice in `~/claude-locale/budjet-vecchia`, sola lettura) fa anche: menu del foglio, ID automatico con onEdit, spese ricorrenti ogni mattina. Non spegnere quello script senza aver spostato queste funzioni.
 - I movimenti si identificano per ID (`M-xxxx`), mai per numero di riga: il foglio si riordina per data dopo ogni inserimento. Le righe nuove si aggiungono in fondo.
 - Scheda Categorie: Tipo, Categoria, Sottocategoria, Gruppo. La sottocategoria appartiene sempre alla sua categoria. Conti famiglia (Suocera, Moglie, Michele) esiste sia come Uscita sia come Entrata.
 - Conti: Principale, Secondario, Contanti. Tipi: Uscita, Entrata, Giroconto. Stato rimborso (solo categoria Rimborsabili): Da chiedere, Richiesto, Incassato, Da verificare.

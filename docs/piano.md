@@ -41,11 +41,23 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 **Prima:** clasp configurato. Leggere il codice della web app attuale (`clasp clone` dello script esistente in una cartella fuori dal repository, sola lettura) per riprodurre riordino, generazione degli ID e campo Ciclo.
 **File:** `apps-script/Api.gs`, `apps-script/appsscript.json`, `.clasp.json` (nuovo progetto legato al foglio, creato con `clasp create --parentId <ID foglio>`).
 **Produce:** `GET ?token=…&azione=stato` → `{ciclo, residuo, giorni, alGiorno, famiglia, rimborsi, ultimi, categorie, conti, situazione, anno}` letti dalla Dashboard; `POST {token, azione: 'aggiungi'|'modifica'|'elimina', idCliente, movimento}` → `{ok, id}`.
-- [ ] Scrittura con `LockService`, aggiunta in fondo a Movimenti, poi riordino come oggi; modifica/eliminazione per ID; `{altro}` nelle note sostituito con l'ID dell'altra riga.
-- [ ] Doppione di `idCliente` già visto → restituisce l'ID esistente senza scrivere.
-- [ ] Token errato → `{ok:false, errore:'non autorizzato'}`, nessuna scrittura. Token nelle Proprietà dello script.
-- [ ] Prova su copia del foglio: aggiungi, modifica, elimina, doppione, token errato. Controllo righe vuote e ID duplicati.
-- [ ] Commit e push.
+- [x] Scrittura con `LockService`, aggiunta in fondo a Movimenti, poi riordino come oggi; modifica/eliminazione per ID; `{altro}` nelle note sostituito con l'ID dell'altra riga.
+- [x] Doppione di `idCliente` già visto → restituisce l'ID esistente senza scrivere.
+- [x] Token errato → `{ok:false, errore:'non autorizzato'}`, nessuna scrittura. Token nelle Proprietà dello script.
+- [x] Prova su copia del foglio: aggiungi, modifica, elimina, doppione, token errato. Controllo righe vuote e ID duplicati.
+- [x] Commit e push.
+
+**Fatto il 19/12/2026:**
+- `apps-script/Api.gs`: oltre al piano, su decisione di Matteo del 19/12 riprende dalla web app di oggi il rimborso che chiude gli anticipi (`idsDaChiudere`: anticipi → Incassato, eccedenza → Entrate/Rimborsi chilometrici) e la scrittura in Angoletto "Altri costi" (`angoletto: {registra, categoria, tipoCosto}` per Casa vacanze/Anticipo spese; `soloAngoletto` per i costi pagati dal conto della casa vacanze). Lo stato include anche `anticipiAperti`, `descrizioni`, `variabili`, `angoletto` (categorie e tipo abituale).
+- `aggiungi` accetta `movimento` oppure `movimenti: [mia, sua]` (uscita divisa da `dividiConMoglie`, stesso conto e data). L'API ricontrolla le stesse regole di `validaMovimento`; i testi che iniziano con = + - @ si scrivono come testo.
+- `stato` legge la Dashboard cercando le voci per nome, non per cella. `cicloScelto: true` se in Dashboard C4 è scelto un ciclo diverso da quello in corso.
+- Proprietà dello script: `TOKEN` e `ANGOLETTO_ID`. Dopo la prima installazione si esegue `provaApi` dall'editor per autorizzare.
+- Test: `test/api.test.js` con un finto foglio (`test/finto-foglio.js`) che fallisce se si scrive nelle colonne con formule.
+- Prova su copia: "BudJet 2.0 – COPIA DI PROVA (app nuova)" e "Angoletto – COPIA DI PROVA (app BudJet)" in Drive; progetto "BudJet API (prova)" legato alla copia (`.clasp.json`). Tutti i casi passati; lettura dello stato circa 3 s a freddo (l'app usa la cache).
+- Revisione separata fatta, correzioni applicate: un errore dopo la scrittura (riordino, proprietà, anticipi) non fa più rispondere `ok:false` (l'app riproverebbe e scriverebbe due volte), ma `ok:true` con `avvisi`; l'`idCliente` si ricorda subito dopo la scrittura e solo per la stessa azione; l'ID si scrive per ultimo; anticipi ripetuti contano una volta; contatore `ULTIMO_ID` per non riusare l'ID di un movimento eliminato; testi che il foglio trasformerebbe (=…, 10/12, 0012, vero) scritti come testo; `stato` anche via POST (token nel corpo, da preferire nell'app); token di almeno 32 caratteri; `avvisi` nello stato se la Dashboard non dà una voce. 75 test verdi, prova sulla copia ripetuta.
+- **Per il Compito 5:** eliminare una metà di una spesa divisa, un rimborso che ha chiuso anticipi o una spesa Casa vacanze non tocca le righe collegate né Angoletto (come oggi): il pannello deve avvisare prima di eliminare.
+- **Da fare prima di usare il foglio vero (con l'ok di Matteo):** creare il progetto API legato al foglio vero, nuovo token, `ANGOLETTO_ID` dell'Angoletto vero, `provaApi`, deployment.
+- **Attenzione:** lo script vecchio e l'API sono due progetti diversi, ognuno con il proprio lock. Se le spese ricorrenti (ogni mattina tra le 7 e le 8) e un salvataggio dall'app scrivono nello stesso istante, potrebbero nascere due ID uguali. Il rischio è basso; si toglie spostando le ricorrenti nell'API quando si spegne la web app vecchia (Compito 7). L'API rifiuta di modificare o eliminare un ID presente due volte.
 
 ### Compito 3: Dati locali e sincronizzazione
 **File:** `app/store.js`, `test/store.test.js`.
@@ -65,6 +77,7 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 - [ ] Tipo (Uscita/Entrata/Giroconto/Casa vac.), tastierino, categorie rapide + "Tutte…" con ricerca, sottocategoria vincolata (si azzera se cambia categoria), conto predefinito Principale, dettagli (data oggi, descrizione, note), "Dividi con Moglie" con chi ha pagato.
 - [ ] Tocco su un movimento: pannello compilato con Modifica ed Elimina (conferma prima di eliminare).
 - [ ] Registra disattivato finché `validaMovimento` restituisce errori.
+- [ ] Come oggi (deciso 19/12/2026): con Rimborsi si spuntano gli anticipi aperti dell'ente (`idsDaChiudere`); con Casa vacanze si sceglie la categoria di Angoletto (tipo proposto da `angoletto.tipi`) e se la spesa è dal conto personale o da quello della casa vacanze (`soloAngoletto`).
 - [ ] Commit e push.
 
 ### Compito 6: Situazione e Anno
