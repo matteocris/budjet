@@ -1,0 +1,44 @@
+# BudJet – nuova app
+
+Rispondi sempre in italiano, con tono diretto e professionale. Spiega il ragionamento dietro le scelte.
+
+## Chi è l'utente
+Matteo non sa programmare. Ogni passaggio tecnico lo fai tu: scrivi i file, esegui i comandi, fai commit e push. A lui chiedi solo decisioni, prove sull'iPhone e le azioni che deve fare per forza lui (accessi, autorizzazioni, codici segreti). Quando gli chiedi qualcosa, scrivilo in frasi intere e senza gergo.
+
+## Scopo
+Sostituire la web app Apps Script di BudJet 2.0 con un'app web installabile (PWA) più veloce e più bella. La web app di oggi è lenta ad aprirsi, mostra il banner di Google, ha i campi Data e Conto sovrapposti e non permette di modificare un movimento già inserito.
+
+Obiettivi: apertura istantanea senza banner, grafica stile "Notte" (sfondo scuro, anello luminoso con il residuo del ciclo dentro), inserimento veloce, modifica ed eliminazione dei movimenti, nessun dato della Dashboard attuale perso.
+
+Non obiettivi: nuove funzioni contabili (regole e calcoli restano quelli del foglio), pubblicazione su store.
+
+Da evitare: dati scritti male nel foglio (sottocategoria incoerente, ID duplicati, righe vuote); registrare una spesa diventa più lento di oggi; il foglio smette di funzionare con la skill nota-spese o con le formule esistenti.
+
+## Architettura (decisa)
+- Pagina statica HTML/CSS/JavaScript (ES modules, nessun passaggio di build) pubblicata su GitHub Pages, aggiunta alla Home dell'iPhone e aperta a tutto schermo.
+- Il foglio Google "BudJet 2.0" resta l'unica fonte dei dati. Un progetto Apps Script nuovo, legato al foglio, fa da API JSON nascosta (doGet/doPost) protetta da un codice segreto (token).
+- L'app tiene in memoria gli ultimi dati: si apre subito e si aggiorna in sottofondo. "Registra" conferma subito; il salvataggio sul foglio avviene dietro le quinte, con avviso se fallisce.
+- Test della logica con `node --test` (`npm test`), senza dipendenze esterne.
+- Apps Script si gestisce con `clasp` dalla cartella `apps-script/`.
+
+## Il foglio
+- ID: `19Xqks9Heq9_kB_rbd45J7JMqzRauJM5yZj8xwAmbcrA`.
+- Scheda Movimenti, colonne A–L scritte da app e script: ID, Data, Ciclo, Tipo, Conto, Conto destinazione, Categoria, Sottocategoria, Descrizione, Importo, Stato rimborso, Note. Colonne M (Gruppo) e N (Netto) sono formule: non toccarle mai.
+- I movimenti si identificano per ID (`M-xxxx`), mai per numero di riga: il foglio si riordina per data dopo ogni inserimento. Le righe nuove si aggiungono in fondo.
+- Scheda Categorie: Tipo, Categoria, Sottocategoria, Gruppo. La sottocategoria appartiene sempre alla sua categoria. Conti famiglia (Suocera, Moglie, Michele) esiste sia come Uscita sia come Entrata.
+- Conti: Principale, Secondario, Contanti. Tipi: Uscita, Entrata, Giroconto. Stato rimborso (solo categoria Rimborsabili): Da chiedere, Richiesto, Incassato, Da verificare.
+- Ciclo: dal 26 al 25 del mese successivo; prende il nome del mese in cui finisce.
+- Le spese si dividono solo con la moglie. Ha pagato Matteo: due righe sullo stesso conto (sua metà nella categoria scelta, metà della moglie in Conti famiglia/Moglie, note "metà mia/sua di X € (vedi M-…)", centesimo dispari a Matteo). Ha pagato lei: una sola riga con la metà di Matteo.
+- La skill nota-spese di Claude scrive anch'essa nel foglio (spese rimborsabili): non cambiare nulla che la riguardi.
+
+## Regole di lavoro
+- Lavora sul piano in `docs/piano.md`, un compito alla volta. Alla fine di ogni compito: test verdi, revisione separata (un sottoagente che non ha scritto il codice), commit e push, spunte aggiornate nel piano. Poi fermati e aspetta l'ok esplicito di Matteo prima del compito successivo: decide lui in base alla quota consumata.
+- Per i sottoagenti usa il modello più economico che basta (Haiku per letture e controlli semplici, Sonnet per lavori medi, Opus solo per analisi complesse).
+- Prima di scrivere nel foglio vero, prova su una copia. Ogni modifica al foglio vero solo con l'ok di Matteo, e dopo verifica che tutto funzioni.
+- Mai il token, password o dati personali nel repository: il repository è pubblico. Il token sta nelle Proprietà dello script Apps Script e, sull'iPhone, nella memoria locale dell'app.
+- Prima di lavori ripetitivi o in blocco, proponi come automatizzarli invece di far autorizzare a Matteo tante operazioni una per una.
+- Messaggi di commit in italiano, brevi e descrittivi.
+
+## Documenti
+- `docs/progetto.md`: progetto approvato il 18/12/2026.
+- `docs/piano.md`: piano di lavoro con lo stato dei compiti. È lui che dice a che punto siamo.
