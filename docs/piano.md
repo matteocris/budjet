@@ -127,3 +127,9 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 - [ ] Su iPhone: Safari > Condividi > Aggiungi a Home; si apre a tutto schermo, senza banner, anche senza rete.
 - [ ] Una settimana in parallelo con la web app vecchia; poi la vecchia si spegne.
 - [ ] Avvisare Matteo di aggiornare in chat la memoria del Progetto Finanza e la Mappa delle aree.
+
+### Compito 8: Sezione Angoletto (deciso 20/12/2026, da progettare)
+**Decisione:** la web app di sola lettura dell'Angoletto (casa vacanze, script del foglio "Angoletto", codice in `~/claude-locale/angoletto`) diventa una sezione dentro questa app, non un sito a parte. Motivo: un secondo sito GitHub Pages sull'account `matteocris` condividerebbe la memoria del browser dove sta il token di BudJet (vedi Compito 4, Sicurezza); così resta una sola app da installare.
+- [ ] Brainstorming con Matteo: cosa mostrare (oggi l'app Angoletto mostra il cruscotto: incassato, speso e risultato per mese e anno; prenotazioni, pulizie e lavanderia?), dove si apre (scheda in alto o pagina da Situazione) e da dove arrivano i dati (API di BudJet che legge il foglio Angoletto, come già fa per "Casa vacanze da Angoletto", oppure piccola API nello script dell'Angoletto).
+- [ ] Progetto e piano del compito; poi test, revisione separata, prova sulla copia "Angoletto – COPIA DI PROVA (app BudJet)", commit e push.
+- [ ] Dopo una settimana di uso: spegnere il deployment della web app vecchia dell'Angoletto (`src/App.js` + `src/Mobile.html` nel progetto angoletto), solo con l'ok di Matteo.

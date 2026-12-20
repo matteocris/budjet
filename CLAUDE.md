@@ -35,6 +35,11 @@ Da evitare: dati scritti male nel foglio (sottocategoria incoerente, ID duplicat
 - Le spese si dividono solo con la moglie. Ha pagato Matteo: due righe sullo stesso conto (sua metà nella categoria scelta, metà della moglie in Conti famiglia/Moglie, note "metà mia/sua di X € (vedi M-…)", centesimo dispari a Matteo). Ha pagato lei (deciso il 20/12/2026, come la web app vecchia): due righe su Contanti, la metà di Matteo come uscita nella categoria scelta ed entrata di pari importo in Conti famiglia/Moglie (i contanti non cambiano; il saldo Moglie si compensa con Tricount).
 - La skill nota-spese di Claude scrive anch'essa nel foglio (spese rimborsabili): non cambiare nulla che la riguardi.
 
+## Angoletto (casa vacanze)
+- Foglio Google "Angoletto" con il suo script Apps Script (prenotazioni da Lodgify, spese, pulizie e lavanderia, cruscotto). Codice e istruzioni in `~/claude-locale/angoletto` (repository privato `matteocris/angoletto`, aggiornamento con `aggiorna.sh`); lì ci sono anche gli ID dei fogli. La chiave Lodgify sta solo nelle Proprietà di quello script.
+- BudJet scrive già nel foglio Angoletto (scheda "Altri costi") e lo legge per "Casa vacanze da Angoletto".
+- Deciso il 20/12/2026: l'app dell'Angoletto per il telefono diventa una sezione di questa app (Compito 8 del piano), per non pubblicare un secondo sito GitHub Pages sull'account. Le modifiche allo script dell'Angoletto si fanno nella sua cartella e si inviano con il suo `aggiorna.sh`.
+
 ## Regole di lavoro
 - Lavora sul piano in `docs/piano.md`, un compito alla volta. Alla fine di ogni compito: test verdi, revisione separata (un sottoagente che non ha scritto il codice), commit e push, spunte aggiornate nel piano. Poi fermati e aspetta l'ok esplicito di Matteo prima del compito successivo: decide lui in base alla quota consumata.
 - Per i sottoagenti usa il modello più economico che basta (Haiku per letture e controlli semplici, Sonnet per lavori medi, Opus solo per analisi complesse).
