@@ -62,8 +62,16 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 ### Compito 3: Dati locali e sincronizzazione
 **File:** `app/store.js`, `test/store.test.js`.
 **Usa:** API del Compito 2. **Produce:** `carica() -> stato` (prima dalla cache, poi aggiorna), `salva(azione, movimento) -> Promise` (aggiorna subito la vista, mette in coda, invia), evento `aggiornato`.
-- [ ] Test con fetch finto: cache mostrata prima della rete; senza rete il movimento resta in coda e parte al ritorno; due salvataggi uguali con stesso `idCliente` → una sola chiamata utile.
-- [ ] Commit e push.
+- [x] Test con fetch finto: cache mostrata prima della rete; senza rete il movimento resta in coda e parte al ritorno; due salvataggi uguali con stesso `idCliente` → una sola chiamata utile.
+- [x] Commit e push.
+
+**Fatto il 20/12/2026:**
+- `creaStore({url, token, fetch, storage, ascolta, inLinea, …})` → `carica()`, `aggiorna()`, `salva(azione, dati, {idCliente})`, `riprova()`, `on(evento, f)`, `stato()`, `coda()`, `scartati()`. Eventi: `aggiornato` (vista), `errore` (`rete`, `server`, `scartato`, `memoria`), `avviso`, `coda` (in attesa, prossimo tentativo).
+- `salva` accetta gli stessi dati dell'API: `{movimento}` o `{movimenti}` (+ `idsDaChiudere`, `angoletto`, `soloAngoletto`) per aggiungi, `{id, movimento}` per modifica, `{id}` per elimina. Tutto passa via POST con il token nel corpo.
+- La vista = dati del foglio + operazioni in coda: i movimenti nuovi compaiono subito con `id: 'tmp-…'` e `inAttesa: true`. Una modifica o eliminazione di un `tmp-…` mai partito cambia l'operazione in coda; se era già partita, aspetta l'ID vero e parte dopo.
+- Errori temporanei (rete, foglio occupato, codice segreto sbagliato, guasti passeggeri di Google) → resta in coda, tentativi dopo 5 s, 15 s, 1 min, poi ogni 5 min. Errori dei dati → tolto dalla coda, conservato in `scartati` (ultimi 20), evento `errore`. Risposte illeggibili per 8 volte di fila → scartato.
+- Revisione separata fatta, correzioni applicate (risposta persa + modifica/eliminazione, tempo massimo anche sulla lettura della risposta, letture fuori ordine, doppioni nella lista, coda non salvabile o illeggibile, errori imprevisti, iOS senza `crypto.randomUUID`). 113 test verdi; prova con la rete vera sulla copia del foglio riuscita.
+- **Per il Compito 4:** creare lo store con `ascolta: window`, `inLinea: () => navigator.onLine`, `storage: localStorage`; chiamare `riprova()` anche su `visibilitychange` e `pageshow` (iOS congela i timer in secondo piano); mostrare "in attesa" per `inAttesa`, gli avvisi e gli scartati. Il pannello (Compito 5) genera un `idCliente` nuovo con `nuovoIdCliente()` a ogni apertura.
 
 ### Compito 4: Home "Notte"
 **File:** `index.html`, `app/home.js`, `style.css`.
