@@ -103,7 +103,7 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 - Modifica: tutti i campi per ID, senza divisione/anticipi/Angoletto; avvisi se la riga è metà di una divisa, parte km o rimborso, Casa vacanze. Una metà divisa ancora in invio non si apre finché non è sul foglio.
 - Prova sulla copia con la rete vera: semplice, divisa io/lei, giroconto, anticipo + rimborso con chiusura e parte km, casa solo Angoletto e dal mio conto, modifica, eliminazione: tutto ok (M-0438…M-0446).
 - Revisione separata fatta, correzioni applicate (anticipi chiusi nel frattempo, Giroconto scelto prima delle categorie, note troppo lunghe con divisione, tastiera dell'iPhone sopra il pannello, chiusura accidentale, ritocco della stessa categoria, fuoco e resti alla chiusura). 154 test verdi; divisa "ha pagato lei" provata sulla copia (M-0447, M-0448).
-- Da provare su iPhone: registrare, modificare, eliminare; con la tastiera aperta il campo resta visibile.
+- Verifica su iPhone fatta da Matteo il 20/12/2026: tutto ok. Corretto lo zoom involontario col doppio tocco (`touch-action: manipulation`).
 
 ### Compito 6: Situazione e Anno
 **File:** `app/situazione.js`, `app/anno.js`.

@@ -21,7 +21,12 @@
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { background: var(--sfondo); -webkit-text-size-adjust: 100%; }
+html {
+  background: var(--sfondo);
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation; /* niente zoom col doppio tocco (es. "2" "2" sul tastierino); lo zoom con due dita resta */
+}
+button, .mv, .chip-scelta, .tasto { touch-action: manipulation; }
 
 body {
   min-height: 100dvh;
