@@ -32,7 +32,7 @@ Da evitare: dati scritti male nel foglio (sottocategoria incoerente, ID duplicat
 - Scheda Categorie: Tipo, Categoria, Sottocategoria, Gruppo. La sottocategoria appartiene sempre alla sua categoria. Conti famiglia (Suocera, Moglie, Michele) esiste sia come Uscita sia come Entrata.
 - Conti: Principale, Secondario, Contanti. Tipi: Uscita, Entrata, Giroconto. Stato rimborso (solo categoria Rimborsabili): Da chiedere, Richiesto, Incassato, Da verificare.
 - Ciclo: dal 26 al 25 del mese successivo; prende il nome del mese in cui finisce.
-- Le spese si dividono solo con la moglie. Ha pagato Matteo: due righe sullo stesso conto (sua metà nella categoria scelta, metà della moglie in Conti famiglia/Moglie, note "metà mia/sua di X € (vedi M-…)", centesimo dispari a Matteo). Ha pagato lei: una sola riga con la metà di Matteo.
+- Le spese si dividono solo con la moglie. Ha pagato Matteo: due righe sullo stesso conto (sua metà nella categoria scelta, metà della moglie in Conti famiglia/Moglie, note "metà mia/sua di X € (vedi M-…)", centesimo dispari a Matteo). Ha pagato lei (deciso il 20/12/2026, come la web app vecchia): due righe su Contanti, la metà di Matteo come uscita nella categoria scelta ed entrata di pari importo in Conti famiglia/Moglie (i contanti non cambiano; il saldo Moglie si compensa con Tricount).
 - La skill nota-spese di Claude scrive anch'essa nel foglio (spese rimborsabili): non cambiare nulla che la riguardi.
 
 ## Regole di lavoro

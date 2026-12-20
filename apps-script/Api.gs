@@ -173,9 +173,13 @@ function aggiungi_(ss, c, fatto) {
   }
   if (righe.length === 2) {
     const a = righe[0], b = righe[1];
-    const divisa = a.tipo === 'Uscita' && b.tipo === 'Uscita' && a.conto === b.conto &&
-      a.data.getTime() === b.data.getTime() && a.categoria !== API.FAMIGLIA_CAT &&
+    // Ho pagato io: due uscite sullo stesso conto (mia metà + sua metà in Conti famiglia/Moglie).
+    // Ha pagato lei: su Contanti la mia metà come uscita e la stessa cifra come entrata da Conti famiglia/Moglie.
+    const base = a.tipo === 'Uscita' && a.data.getTime() === b.data.getTime() && a.categoria !== API.FAMIGLIA_CAT &&
       b.categoria === API.FAMIGLIA_CAT && b.sotto === API.MOGLIE;
+    const pagoIo = b.tipo === 'Uscita' && a.conto === b.conto;
+    const pagaLei = b.tipo === 'Entrata' && a.conto === 'Contanti' && b.conto === 'Contanti' && a.importo === b.importo;
+    const divisa = base && (pagoIo || pagaLei);
     if (!divisa) return { ok: false, errore: 'due righe insieme solo per una spesa divisa con la moglie' };
   } else if (righe[0].note.indexOf('{altro}') >= 0 || righe[0].desc.indexOf('{altro}') >= 0) {
     return { ok: false, errore: '"{altro}" vale solo per le spese divise su due righe' };

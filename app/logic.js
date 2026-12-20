@@ -135,7 +135,10 @@ export function validaMovimento(m, categorie, opzioni = {}) {
 //   Conti famiglia/Moglie. Il centesimo dispari va alla mia metà.
 //   Nelle note "{altro}" va sostituito con l'ID dell'altra riga da chi
 //   scrive nel foglio (l'ID si conosce solo lì).
-// pagato 'lei': una sola riga con la mia metà (deciso il 18/12/2026).
+// pagato 'lei': come la web app di oggi (deciso il 20/12/2026, rivedendo il 18/12): due righe su
+//   Contanti, la mia metà come uscita nella categoria scelta ed entrata di pari importo in
+//   Conti famiglia/Moglie. I contanti non cambiano; il saldo Moglie segna che le devo la mia metà
+//   (si compensa con Tricount).
 export function dividiConMoglie(m, pagato) {
   if (pagato !== 'io' && pagato !== 'lei') throw new Error(`dividiConMoglie: chi ha pagato? ${pagato}`);
   if (m.tipo !== 'Uscita') throw new Error('dividiConMoglie: si dividono solo le uscite');
@@ -149,7 +152,22 @@ export function dividiConMoglie(m, pagato) {
   const tot = formatEuro(totale / 100);
 
   if (pagato === 'lei') {
-    return [{ ...m, data: new Date(m.data), importo: mia / 100, note: `metà mia di ${tot}, pagato dalla moglie${coda}` }];
+    return [
+      { ...m, data: new Date(m.data), conto: 'Contanti', contoDestinazione: '', importo: mia / 100,
+        note: `pagata da mia moglie, metà mia di ${tot} (vedi {altro})${coda}` },
+      {
+        ...m,
+        data: new Date(m.data),
+        tipo: 'Entrata',
+        conto: 'Contanti',
+        contoDestinazione: '',
+        categoria: 'Conti famiglia',
+        sottocategoria: 'Moglie',
+        statoRimborso: '',
+        importo: mia / 100,
+        note: `pagata da lei: la mia metà di ${tot}, non passata dal portafoglio (vedi {altro})${coda}`,
+      },
+    ];
   }
   return [
     { ...m, data: new Date(m.data), importo: mia / 100, note: `metà mia di ${tot} (vedi {altro})${coda}` },

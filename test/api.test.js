@@ -250,6 +250,23 @@ test('spesa divisa (ho pagato io): due righe con {altro} sostituito dagli ID inc
   assert.equal(riga('M-0012')[11], 'metà sua di 42,31 € (vedi M-0011)');
 });
 
+test('spesa divisa (ha pagato lei): uscita e entrata su Contanti con ID incrociati', () => {
+  const { api, riga } = ambiente();
+  const [mia, sua] = dividiConMoglie({ ...spesa({ importo: 30.01 }), data: d('2026-12-19') }, 'lei');
+  const conv = (m) => ({ ...m, data: '2026-12-19' });
+  const r = api.post({ token: TOKEN, azione: 'aggiungi', idCliente: ic(), movimenti: [conv(mia), conv(sua)] });
+  assert.equal(r.ok, true, r.errore);
+  assert.deepEqual(riga(r.ids[0]).slice(3, 5), ['Uscita', 'Contanti']);
+  assert.deepEqual(riga(r.ids[1]).slice(3, 8), ['Entrata', 'Contanti', '', 'Conti famiglia', 'Moglie']);
+  assert.equal(riga(r.ids[0])[9], 15.01);
+  assert.equal(riga(r.ids[1])[9], 15.01);
+  assert.match(riga(r.ids[0])[11], new RegExp(`vedi ${r.ids[1]}`));
+  assert.match(riga(r.ids[1])[11], new RegExp(`vedi ${r.ids[0]}`));
+  // entrata Moglie su un conto diverso da Contanti: non è una divisa valida
+  const r2 = api.post({ token: TOKEN, azione: 'aggiungi', idCliente: ic(), movimenti: [conv(mia), { ...conv(sua), conto: 'Principale' }] });
+  assert.equal(r2.ok, false);
+});
+
 test('due righe che non sono una spesa divisa: rifiutate', () => {
   const { api, righe } = ambiente();
   const r = api.post({ token: TOKEN, azione: 'aggiungi', idCliente: ic(), movimenti: [spesa(), spesa()] });

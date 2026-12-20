@@ -289,8 +289,8 @@ export function preparaInvio(mod, stato, coda = []) {
       dati.movimenti = righe.map(movimentoJson);
       riepilogo = `Tua metà ${mia} in ${categoria}, sua metà ${formatEuro(righe[1].importo)} in Conti famiglia · Moglie, tutte e due dal conto ${m.conto}.`;
     } else {
-      dati.movimento = movimentoJson(righe[0]);
-      riepilogo = `Registro solo la tua metà: ${mia}.`;
+      dati.movimenti = righe.map(movimentoJson);
+      riepilogo = `Su Contanti: tua metà ${mia} come spesa in ${categoria} e la stessa cifra come entrata da Conti famiglia · Moglie. I contanti non cambiano; la compensi con Tricount.`;
     }
   } else {
     dati.movimento = movimentoJson(m);
@@ -510,7 +510,8 @@ export function apriPannello({ store, leggiVista, movimento = null, avviso, quan
 
     // Conti
     const cs = conti();
-    const contoVisibile = !soloAngoletto(mod);
+    // Ha pagato lei: le due righe vanno su Contanti, il conto non si sceglie (come la web app di oggi).
+    const contoVisibile = !soloAngoletto(mod) && !(mod.dividi === 'lei' && divisibile(mod));
     zone.conti.replaceChildren(...(contoVisibile ? [
       el('p', { class: 'p-etichetta' }, mod.tipo === 'Giroconto' ? 'Dal conto' : 'Conto'),
       el('div', { class: 'chips-scelta' }, cs.map((c) => scelta(c, mod.conto === c, () => { mod = impostaConto(mod, c, cs); disegna(); }))),
@@ -540,11 +541,11 @@ export function apriPannello({ store, leggiVista, movimento = null, avviso, quan
       const attivo = !!mod.dividi;
       parti.push(el('div', { class: 'p-box' },
         el('label', { class: 'interruttore' },
-          el('input', { type: 'checkbox', role: 'switch', checked: attivo, onchange: (e) => { mod.dividi = e.target.checked ? 'io' : ''; disegnaExtra(); aggiornaPiede(); } }),
+          el('input', { type: 'checkbox', role: 'switch', checked: attivo, onchange: (e) => { mod.dividi = e.target.checked ? 'io' : ''; disegna(); } }),
           el('span', {}, 'Dividi con Moglie')),
         attivo ? el('div', { class: 'chips-scelta' },
-          scelta('Ho pagato io', mod.dividi === 'io', () => { mod.dividi = 'io'; disegnaExtra(); aggiornaPiede(); }),
-          scelta('Ha pagato lei', mod.dividi === 'lei', () => { mod.dividi = 'lei'; disegnaExtra(); aggiornaPiede(); })) : null,
+          scelta('Ho pagato io', mod.dividi === 'io', () => { mod.dividi = 'io'; disegna(); }),
+          scelta('Ha pagato lei', mod.dividi === 'lei', () => { mod.dividi = 'lei'; disegna(); })) : null,
         attivo ? el('p', { class: 'p-nota' }, 'Scrivi il totale pagato: le metà le calcolo io.') : null));
     }
 

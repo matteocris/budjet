@@ -35,7 +35,7 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 `app/logic.js`, `test/logic.test.js`, `package.json`.
 - [x] `cicloDi`, `giorniAlFine`, `sottocategorieDi`, `validaMovimento`, `dividiConMoglie`, `formatEuro`, `importoValido`.
 - [x] 33 test verdi (anche con TZ=Europe/Rome). Revisione separata fatta, correzioni applicate.
-- Nota: `dividiConMoglie(m, 'lei')` = una sola riga con la metà di Matteo. Nelle note delle righe divise c'è il segnaposto `{altro}`, che l'API del Compito 2 sostituisce con l'ID dell'altra riga. Verificato sui 4 casi reali del foglio (M-0405…M-0414).
+- Nota: `dividiConMoglie(m, 'lei')` = una sola riga con la metà di Matteo (cambiato il 20/12/2026: vedi Compito 5). Nelle note delle righe divise c'è il segnaposto `{altro}`, che l'API del Compito 2 sostituisce con l'ID dell'altra riga. Verificato sui 4 casi reali del foglio (M-0405…M-0414).
 
 ### Compito 2: API Apps Script
 **Prima:** clasp configurato. Leggere il codice della web app attuale (`clasp clone` dello script esistente in una cartella fuori dal repository, sola lettura) per riprodurre riordino, generazione degli ID e campo Ciclo.
@@ -98,11 +98,11 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 **Fatto il 20/12/2026:**
 - `app/pannello.js`: logica pura (tastierino, `preparaInvio`, categorie rapide, ricerca "Tutte…", anticipi dell'ente, avvisi sulle righe collegate) e pannello dal basso; `app/dom.js` (aiuto `el` condiviso); la Home apre il pannello da "＋ Spesa" e dal tocco su un movimento.
 - Categorie rapide: le 6 più usate del tipo (conteggio sul telefono in `budjet.uso` + ultimi movimenti del foglio). Descrizione sempre visibile con i suggerimenti delle descrizioni recenti; data e note in "Data e note".
-- "Ha pagato lei": una sola riga con la metà di Matteo sul conto scelto (come deciso il 18/12). La web app vecchia scriveva invece due righe su Contanti (uscita + entrata Conti famiglia/Moglie): se serve tornare a quel modo, va deciso.
+- "Ha pagato lei" (deciso da Matteo il 20/12/2026, come la web app vecchia, al posto della riga unica del 18/12): due righe su Contanti, la sua metà come uscita nella categoria scelta ed entrata di pari importo in Conti famiglia/Moglie; il conto non si sceglie. I contanti non cambiano, il saldo Moglie si compensa con Tricount. `dividiConMoglie` e l'API (`aggiungi_` accetta anche questa coppia) aggiornati; API ridistribuita sulla copia.
 - Casa vac.: "Pagata dal conto della casa vacanze" → solo Angoletto (`soloAngoletto`); "mio" → Uscita Casa vacanze/Anticipo spese sul conto scelto + Angoletto. Uscita Casa vacanze/Anticipo spese scelta a mano: "Registra anche in Angoletto" a scelta.
 - Modifica: tutti i campi per ID, senza divisione/anticipi/Angoletto; avvisi se la riga è metà di una divisa, parte km o rimborso, Casa vacanze. Una metà divisa ancora in invio non si apre finché non è sul foglio.
 - Prova sulla copia con la rete vera: semplice, divisa io/lei, giroconto, anticipo + rimborso con chiusura e parte km, casa solo Angoletto e dal mio conto, modifica, eliminazione: tutto ok (M-0438…M-0446).
-- Revisione separata fatta, correzioni applicate (anticipi chiusi nel frattempo, Giroconto scelto prima delle categorie, note troppo lunghe con divisione, tastiera dell'iPhone sopra il pannello, chiusura accidentale, ritocco della stessa categoria, fuoco e resti alla chiusura). 153 test verdi.
+- Revisione separata fatta, correzioni applicate (anticipi chiusi nel frattempo, Giroconto scelto prima delle categorie, note troppo lunghe con divisione, tastiera dell'iPhone sopra il pannello, chiusura accidentale, ritocco della stessa categoria, fuoco e resti alla chiusura). 154 test verdi; divisa "ha pagato lei" provata sulla copia (M-0447, M-0448).
 - Da provare su iPhone: registrare, modificare, eliminare; con la tastiera aperta il campo resta visibile.
 
 ### Compito 6: Situazione e Anno

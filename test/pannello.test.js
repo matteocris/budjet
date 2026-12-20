@@ -180,12 +180,14 @@ test('preparaInvio: divisa, ho pagato io → due righe con {altro}', () => {
   assert.match(p.riepilogo, /58,80 €.*58,79 €/);
 });
 
-test('preparaInvio: divisa, ha pagato lei → una riga con la mia metà', () => {
+test('preparaInvio: divisa, ha pagato lei → due righe su Contanti', () => {
   const m = { ...impostaSottocategoria(impostaCategoria(modulo({ testoImporto: '30' }), 'Famiglia', categorie), 'Animali'), dividi: 'lei' };
   const p = preparaInvio(m, stato);
-  assert.equal(p.dati.movimento.importo, 15);
-  assert.match(p.dati.movimento.note, /pagato dalla moglie/);
-  assert.equal(p.dati.movimenti, undefined);
+  assert.deepEqual(p.errori, []);
+  assert.deepEqual(p.dati.movimenti.map((x) => [x.tipo, x.conto, x.categoria, x.importo]),
+    [['Uscita', 'Contanti', 'Famiglia', 15], ['Entrata', 'Contanti', 'Conti famiglia', 15]]);
+  assert.equal(p.dati.movimento, undefined);
+  assert.match(p.riepilogo, /Tricount/);
   const piccolo = { ...m, testoImporto: '0,01' };
   assert.deepEqual(preparaInvio(piccolo, stato).errori, ['Importo troppo piccolo da dividere']);
 });

@@ -200,12 +200,17 @@ test('dividiConMoglie: le note dell\'utente seguono quelle automatiche', () => {
   assert.equal(sua.note, 'metà sua di 10,50 € (vedi {altro}). 13/11: parcheggio 10,50');
 });
 
-test('dividiConMoglie(30, lei): una sola riga con la mia metà', () => {
-  const righe = dividiConMoglie(base({ importo: 30 }), 'lei');
-  assert.equal(righe.length, 1);
-  assert.equal(righe[0].importo, 15);
-  assert.equal(righe[0].categoria, 'Famiglia');
-  assert.equal(righe[0].note, 'metà mia di 30,00 €, pagato dalla moglie');
+test('dividiConMoglie(30,01, lei): due righe su Contanti, uscita mia e entrata Moglie di pari importo', () => {
+  const [mia, sua] = dividiConMoglie(base({ importo: 30.01, conto: 'Principale', note: 'cena' }), 'lei');
+  assert.equal(mia.tipo, 'Uscita');
+  assert.equal(mia.conto, 'Contanti');
+  assert.equal(mia.categoria, 'Famiglia');
+  assert.equal(mia.importo, 15.01);
+  assert.equal(mia.note, 'pagata da mia moglie, metà mia di 30,01 € (vedi {altro}). cena');
+  assert.equal(sua.tipo, 'Entrata');
+  assert.equal(sua.conto, 'Contanti');
+  assert.deepEqual([sua.categoria, sua.sottocategoria, sua.importo], ['Conti famiglia', 'Moglie', 15.01]);
+  assert.equal(sua.note, 'pagata da lei: la mia metà di 30,01 €, non passata dal portafoglio (vedi {altro}). cena');
 });
 
 test('dividiConMoglie non modifica il movimento di partenza', () => {
