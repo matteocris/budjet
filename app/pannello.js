@@ -358,7 +358,7 @@ export function apriPannello({ store, leggiVista, movimento = null, avviso, quan
   let confermaElimina = false;
   let inviato = false;
 
-  const fuori = [document.getElementById('home'), document.getElementById('spesa')];
+  const fuori = [...document.querySelectorAll('main, .schede, #spesa')];
   fuori.forEach((x) => x && x.setAttribute('inert', ''));
   document.body.classList.add('bloccato');
 

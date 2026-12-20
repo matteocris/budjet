@@ -6,6 +6,7 @@ import { formatEuro } from './logic.js';
 import { creaStore } from './store.js';
 import { el } from './dom.js';
 import { apriPannello } from './pannello.js';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -187,7 +188,7 @@ function disegna(d, extra) {
 }
 
 function schermataCollegamento(onFatto) {
-  const fuori = [document.getElementById('home'), document.getElementById('spesa')];
+  const fuori = [...document.querySelectorAll('main, .schede, #spesa')];
   fuori.forEach((x) => x.setAttribute('inert', ''));
   const campo = el('textarea', { id: 'codice', rows: 4, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
     placeholder: 'budjet1:…', 'aria-label': 'Codice di collegamento' });
@@ -217,10 +218,35 @@ export function avvia() {
   const extra = { senzaRete: !navigator.onLine, erroreLettura: null };
   let vista = null;
   const avvisiVisti = new Set();
-  const ridisegna = () => disegna(datiHome(vista, new Date()), extra);
+  // Pagine: Oggi (Home), Situazione, Anno. L'indirizzo (#situazione, #anno) permette di tornare indietro col gesto.
+  let cicloScelto = null; // ciclo toccato nella pagina Anno
+  const pagina = () => (location.hash === '#situazione' ? 'situazione' : location.hash === '#anno' ? 'anno' : 'home');
+  const ridisegna = () => {
+    disegna(datiHome(vista, new Date()), extra);
+    const p = pagina();
+    if (p === 'situazione') disegnaSituazione(document.getElementById('pagina-situazione'), datiSituazione(vista));
+    if (p === 'anno') disegnaAnno(document.getElementById('pagina-anno'), datiAnno(vista, cicloScelto), (c) => {
+      cicloScelto = c;
+      ridisegna();
+      const b = document.querySelector('#pagina-anno .colonna.scelta'); // il fuoco resta sul ciclo toccato (VoiceOver)
+      if (b) b.focus({ preventScroll: true });
+    });
+  };
+  const mostraPagina = () => {
+    if (pannello) pannello.chiudi(); // gesto "indietro" col pannello aperto: si chiude il pannello
+    const p = pagina();
+    for (const [nome, id] of [['home', 'home'], ['situazione', 'pagina-situazione'], ['anno', 'pagina-anno']]) document.getElementById(id).hidden = nome !== p;
+    document.querySelectorAll('.schede a').forEach((a) => {
+      if (a.dataset.pagina === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    ridisegna();
+    window.scrollTo(0, 0);
+  };
+  window.addEventListener('hashchange', mostraPagina);
 
   const config = leggiConfig();
   if (!config || !config.url || !config.token) {
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
     ridisegna();
     schermataCollegamento();
     return;
@@ -248,7 +274,7 @@ export function avvia() {
   });
 
   vista = store.carica();
-  ridisegna();
+  mostraPagina();
   document.documentElement.dataset.primoDisegnoMs = String(Math.round(performance.now() - t0));
 
   // Ritorno in primo piano, rete tornata, tocco sulla riga di stato: una sola rilettura alla volta.

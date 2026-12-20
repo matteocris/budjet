@@ -107,10 +107,18 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 
 ### Compito 6: Situazione e Anno
 **File:** `app/situazione.js`, `app/anno.js`.
-- [ ] Situazione: prime 5 categorie a barre + "Altre"; rimborsabili per ente (da chiedere/richiesto/da verificare); accantonamenti; fuori budget; liquidità e contanti; Casa vacanze da Angoletto; confronto con ciclo precedente.
-- [ ] Anno: barre ultimi 12 cicli; tocco apre il ciclo.
-- [ ] Verifica: ogni numero della Dashboard attuale compare in una delle due pagine.
-- [ ] Commit e push.
+- [x] Situazione: prime 5 categorie a barre + "Altre"; rimborsabili per ente (da chiedere/richiesto/da verificare); accantonamenti; fuori budget; liquidità e contanti; Casa vacanze da Angoletto; confronto con ciclo precedente.
+- [x] Anno: barre ultimi 12 cicli; tocco apre il ciclo.
+- [x] Verifica: ogni numero della Dashboard attuale compare in una delle due pagine.
+- [x] Commit e push.
+
+**Fatto il 20/12/2026:**
+- `app/pagine.js` (logica pura `datiSituazione`, `datiAnno` + disegno), `test/pagine.test.js`. Schede in alto "Oggi · Situazione · Anno" con indirizzi `#situazione` e `#anno` (il gesto indietro funziona). Nessuna modifica all'API: i numeri sono quelli che `leggiDashboard_` già legge.
+- Situazione: spese variabili del ciclo (prime 5 a barre, "Altre" apribile, totale); confronto con il ciclo precedente (colori meglio/peggio solo per un ciclo chiuso, quello in corso è parziale); poi tutte le sezioni della Dashboard nel loro ordine, con le note, e "Mi devono ancora" per ente (solo gli enti con importi, più il totale) subito dopo "Quanto posso spendere".
+- Anno: saldo per ciclo a barre (verde sopra lo zero, rosso sotto); il tocco su un ciclo ne mostra entrate e spese fino al saldo; somma dei cicli e saldo medio dei cicli chiusi.
+- Verifica: test automatico che ogni numero della Dashboard compaia in una delle due pagine; ripetuto sui dati della copia di prova (127 voci, nessuna mancante; nascosti solo gli enti dei rimborsi tutti a zero).
+- Revisione separata fatta, correzioni applicate (colori del confronto sul ciclo parziale, tabelle larghe a 320 px, gesto indietro col pannello aperto, "Altre" e fuoco che si perdevano all'aggiornamento, media sui soli cicli chiusi). 161 test verdi.
+- Da provare su iPhone.
 
 ### Compito 7: Installazione
 **File:** `manifest.webmanifest`, `sw.js`, icone.

@@ -17,8 +17,15 @@
 <link rel="modulepreload" href="app/logic.js">
 <link rel="modulepreload" href="app/pannello.js">
 <link rel="modulepreload" href="app/dom.js">
+<link rel="modulepreload" href="app/pagine.js">
 </head>
 <body>
+<nav class="schede" aria-label="Pagine">
+  <a href="#" data-pagina="home" aria-current="page">Oggi</a>
+  <a href="#situazione" data-pagina="situazione">Situazione</a>
+  <a href="#anno" data-pagina="anno">Anno</a>
+</nav>
+
 <main id="home" class="vuota">
   <header class="testa">
     <span id="ciclo"></span>
@@ -47,6 +54,10 @@
   </section>
 
 </main>
+
+<!-- id diversi dall'indirizzo (#situazione, #anno): così il browser non salta alla sezione -->
+<main id="pagina-situazione" class="pagina" hidden></main>
+<main id="pagina-anno" class="pagina" hidden></main>
 
 <button id="spesa" class="fab" type="button" aria-label="Registra una spesa">＋ Spesa</button>
 <div id="avvisi" class="avvisi" aria-live="polite"></div>
