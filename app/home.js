@@ -1,0 +1,278 @@
+// BudJet – Home "Notte".
+// Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
+// avvia() collega la pagina allo store e disegna.
+
+import { formatEuro } from './logic.js';
+import { creaStore } from './store.js';
+
+const CHIAVE_CONFIG = 'budjet.config';
+const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
+const ULTIMI_IN_HOME = 8;
+const SOGLIA_POCO = 0.15; // sotto il 15% del disponibile l'anello diventa ambra
+
+// ---------- funzioni pure ----------
+
+// "budjet1:" + base64url(JSON {u: indirizzo API, t: codice segreto})
+export function leggiCodiceCollegamento(testo) {
+  const s = String(testo || '').replace(/\s+/g, '');
+  const m = s.match(/^budjet1:([A-Za-z0-9_-]+=*)$/);
+  if (!m) return null;
+  try {
+    const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+    if (typeof json.u !== 'string' || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(json.u)) return null;
+    if (typeof json.t !== 'string' || json.t.length < 32) return null;
+    return { url: json.u, token: json.t };
+  } catch {
+    return null;
+  }
+}
+
+function euro(n) {
+  return typeof n === 'number' && Number.isFinite(n) ? formatEuro(n) : '—';
+}
+
+// Importo senza simbolo, con il segno: "−42,30" / "+3.854,20"
+export function importoBreve(n, segno) {
+  const s = formatEuro(Math.abs(n)).replace(/\s?€$/, '');
+  return segno === '-' ? `−${s}` : segno === '+' ? `+${s}` : s;
+}
+
+function dataLocale(iso) {
+  const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+}
+
+export function dataRelativa(iso, oggi = new Date()) {
+  const d = dataLocale(iso);
+  if (!d) return '';
+  const zero = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate());
+  const diff = Math.round((zero - d) / 86400000);
+  if (diff === 0) return 'oggi';
+  if (diff === 1) return 'ieri';
+  if (diff === -1) return 'domani';
+  return `${d.getDate()} ${MESI_BREVI[d.getMonth()]}`;
+}
+
+export function rigaMovimento(m, oggi = new Date()) {
+  const segno = m.tipo === 'Uscita' ? '-' : m.tipo === 'Entrata' ? '+' : '';
+  const titolo = m.descrizione || m.sottocategoria || m.categoria || '—';
+  const dove = m.tipo === 'Giroconto'
+    ? `${m.conto} → ${m.contoDestinazione}`
+    : m.descrizione ? m.sottocategoria : m.categoria;
+  return {
+    id: m.id,
+    titolo,
+    dettaglio: [dataRelativa(m.data, oggi), dove].filter(Boolean).join(' · '),
+    importo: importoBreve(Number(m.importo) || 0, segno),
+    tono: segno === '+' ? 'entrata' : segno === '-' ? 'uscita' : 'giroconto',
+    inAttesa: !!m.inAttesa,
+  };
+}
+
+function voce(stato, titolo, nome) {
+  const sez = (stato.situazione || []).find((s) => s.titolo === titolo);
+  const v = sez && sez.voci.find((x) => x.voce === nome);
+  return v && typeof v.valore === 'number' ? v.valore : null;
+}
+
+// Tutto ciò che la Home mostra, calcolato dallo stato dello store.
+export function datiHome(stato, oggi = new Date()) {
+  if (!stato) return null;
+  const disponibile = voce(stato, 'QUANTO POSSO SPENDERE', 'Disponibile per le spese variabili');
+  const residuo = typeof stato.residuo === 'number' ? stato.residuo : null;
+  let frazione = null;
+  if (residuo !== null && disponibile > 0) frazione = Math.max(0, Math.min(1, residuo / disponibile));
+  const tono = residuo === null ? 'neutro' : residuo < 0 ? 'rosso' : frazione !== null && frazione < SOGLIA_POCO ? 'ambra' : 'menta';
+
+  const giorni = typeof stato.giorni === 'number' ? stato.giorni : null;
+  const giorniTesto = giorni === null ? '' : giorni <= 1 ? 'ultimo giorno del ciclo' : `${giorni} giorni al 25`;
+
+  const chip = (stato.famiglia || []).map((f) => ({ nome: f.nome, valore: euro(f.saldo).replace(/\s?€$/, ''), nota: f.voce || '' }));
+  // Rimborsi: sempre presente; somma delle colonne della riga Totale di "MI DEVONO ANCORA"
+  const t = stato.rimborsi && stato.rimborsi.totale;
+  const totale = t ? [t.daChiedere, t.richiesto, t.daVerificare].reduce((a, x) => a + (Number(x) || 0), 0) : null;
+  chip.push({ nome: 'Rimborsi', valore: euro(totale).replace(/\s?€$/, ''), nota: 'Rimborsi: mi devono ancora' });
+
+  const nomeCiclo = String(stato.ciclo || '').split(' ')[0];
+  return {
+    ciclo: nomeCiclo ? `Ciclo ${nomeCiclo}` : '',
+    cicloScelto: !!stato.cicloScelto,
+    giorni: giorniTesto,
+    residuo: euro(residuo),
+    residuoLungo: euro(residuo).length > 10, // es. "-1.234,56 €": carattere più piccolo, resta dentro l'anello
+    alGiorno: typeof stato.alGiorno === 'number' && giorni > 0 && residuo > 0 ? `≈ ${euro(stato.alGiorno)} al giorno` : '',
+    frazione: frazione === null ? 0 : frazione,
+    tono,
+    chip,
+    movimenti: (stato.ultimi || []).slice(0, ULTIMI_IN_HOME).map((m) => rigaMovimento(m, oggi)),
+    inAttesa: stato.inAttesa || 0,
+    aggiornato: stato.aggiornato || null,
+    avvisi: stato.avvisi || [],
+  };
+}
+
+export function testoStato({ inAttesa = 0, aggiornato = null, senzaRete = false, ora = new Date() } = {}) {
+  const hhmm = (iso) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  };
+  const parti = [];
+  if (inAttesa) parti.push(inAttesa === 1 ? '1 movimento in attesa' : `${inAttesa} movimenti in attesa`);
+  if (senzaRete) parti.push(aggiornato ? `senza rete · dati delle ${hhmm(aggiornato)}` : 'senza rete');
+  else if (aggiornato) {
+    const d = new Date(aggiornato);
+    const stessoGiorno = d.toDateString() === ora.toDateString();
+    parti.push(`aggiornato ${stessoGiorno ? 'alle' : 'il ' + d.getDate() + ' ' + MESI_BREVI[d.getMonth()] + ' alle'} ${hhmm(aggiornato)}`);
+  }
+  return parti.join(' · ');
+}
+
+// ---------- pagina ----------
+
+function el(tag, attributi = {}, ...figli) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attributi)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const f of figli.flat()) if (f !== null && f !== undefined && f !== false) e.append(f); // testo: sempre come testo, mai HTML
+  return e;
+}
+
+function leggiConfig() {
+  try { return JSON.parse(localStorage.getItem(CHIAVE_CONFIG) || 'null'); } catch { return null; }
+}
+
+// Avvisi informativi: spariscono da soli. Errori: restano finché non si toccano
+// (una spesa rifiutata non deve passare inosservata).
+function mostraAvviso(testo, tipo = 'info', azione = null) {
+  const box = document.getElementById('avvisi');
+  const a = el('div', { class: `avviso ${tipo}` }, el('span', {}, testo));
+  if (azione) a.append(el('button', { class: 'avviso-azione', type: 'button', onclick: (e) => { e.stopPropagation(); a.remove(); azione.fai(); } }, azione.testo));
+  if (tipo === 'errore') {
+    a.append(el('span', { class: 'avviso-chiudi', 'aria-hidden': 'true' }, '✕'));
+    a.addEventListener('click', () => a.remove());
+  } else {
+    setTimeout(() => a.classList.add('via'), 4500);
+    setTimeout(() => a.remove(), 5000);
+  }
+  box.append(a);
+}
+
+function disegna(d, extra) {
+  const $ = (id) => document.getElementById(id);
+  if (!d) {
+    $('home').classList.add('vuota');
+    $('stato').textContent = extra.erroreLettura
+      ? `Non riesco a leggere il foglio (${extra.erroreLettura}). Tocca per riprovare.`
+      : extra.senzaRete ? 'Senza rete: tocca per riprovare quando sei connesso.' : 'Carico i dati…';
+    return;
+  }
+  $('home').classList.remove('vuota');
+  $('ciclo').textContent = d.ciclo + (d.cicloScelto ? ' (scelto in Dashboard)' : '');
+  $('giorni').textContent = d.giorni;
+  $('residuo').textContent = d.residuo;
+  $('residuo').classList.toggle('lungo', d.residuoLungo);
+  $('algiorno').textContent = d.alGiorno;
+
+  const anello = $('anello');
+  anello.dataset.tono = d.tono;
+  anello.dataset.vuoto = d.frazione === 0 ? 'si' : 'no';
+  anello.querySelector('.arco').style.strokeDasharray = `${(Math.min(d.frazione, 0.999) * 100).toFixed(2)} 100`;
+
+  $('chips').replaceChildren(...d.chip.map((c) => el('span', { class: 'chip', 'aria-label': `${c.nota || c.nome}: ${c.valore} euro` },
+    el('span', { class: 'chip-nome' }, c.nome), ' ', el('b', {}, c.valore))));
+
+  $('movimenti').replaceChildren(...(d.movimenti.length
+    ? d.movimenti.map((m) => el('li', { class: `mv ${m.tono}${m.inAttesa ? ' attesa' : ''}`, 'data-id': m.id },
+      el('span', { class: 'mv-testo' }, el('span', { class: 'mv-titolo' }, m.titolo), el('small', {}, m.dettaglio, m.inAttesa ? el('em', {}, ' · in attesa') : null)),
+      el('b', { class: 'mv-importo' }, m.importo)))
+    : [el('li', { class: 'mv vuoto' }, 'Nessun movimento')]));
+
+  const testo = testoStato({ inAttesa: d.inAttesa, aggiornato: d.aggiornato, senzaRete: extra.senzaRete });
+  $('stato').textContent = extra.erroreLettura ? `${testo} · lettura non riuscita, tocca per riprovare` : testo;
+}
+
+function schermataCollegamento(onFatto) {
+  const fuori = [document.getElementById('home'), document.getElementById('spesa')];
+  fuori.forEach((x) => x.setAttribute('inert', ''));
+  const campo = el('textarea', { id: 'codice', rows: 4, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
+    placeholder: 'budjet1:…', 'aria-label': 'Codice di collegamento' });
+  const errore = el('p', { class: 'errore', role: 'alert' });
+  const pannello = el('section', { class: 'collega', 'aria-modal': 'true', role: 'dialog', 'aria-label': 'Collega BudJet' },
+    el('h1', {}, 'Collega BudJet'),
+    el('p', {}, 'Incolla qui il codice di collegamento che ti ha dato Claude (tieni premuto nel riquadro e scegli Incolla). Si fa una volta sola.'),
+    campo,
+    errore,
+    el('button', { class: 'pulsante', type: 'button', onclick: () => {
+      const c = leggiCodiceCollegamento(campo.value);
+      if (!c) { errore.textContent = 'Codice non valido: ricopialo per intero.'; return; }
+      localStorage.setItem(CHIAVE_CONFIG, JSON.stringify(c));
+      location.reload(); // si riparte puliti con il nuovo collegamento
+    } }, 'Collega'));
+  document.body.append(pannello);
+  if (onFatto) onFatto();
+}
+
+function ricollega() {
+  localStorage.removeItem(CHIAVE_CONFIG);
+  schermataCollegamento();
+}
+
+export function avvia() {
+  const t0 = performance.now();
+  const extra = { senzaRete: !navigator.onLine, erroreLettura: null };
+  let vista = null;
+  const avvisiVisti = new Set();
+  const ridisegna = () => disegna(datiHome(vista, new Date()), extra);
+
+  const config = leggiConfig();
+  if (!config || !config.url || !config.token) {
+    ridisegna();
+    schermataCollegamento();
+    return;
+  }
+
+  const store = creaStore({ url: config.url, token: config.token, storage: localStorage, ascolta: window, inLinea: () => navigator.onLine });
+  store.on('aggiornato', (v) => { vista = v; extra.erroreLettura = null; extra.senzaRete = !navigator.onLine; ridisegna(); });
+  store.on('errore', (e) => {
+    if (e.tipo === 'rete') { if (!e.op) { extra.senzaRete = true; ridisegna(); } return; }
+    if (e.tipo === 'scartato') { mostraAvviso(`Il foglio ha rifiutato un movimento: ${e.errore}`, 'errore'); return; }
+    if (e.tipo === 'memoria') { mostraAvviso(e.errore, 'errore'); return; }
+    if (/non autorizzato/.test(e.errore)) {
+      mostraAvviso('Il foglio non accetta il codice segreto di questa app.', 'errore', { testo: 'Ricollega', fai: ricollega });
+      return;
+    }
+    if (!e.op) { extra.erroreLettura = e.errore; ridisegna(); }
+  });
+  store.on('avviso', (a) => {
+    if (a.op) { mostraAvviso(`Salvato, ma: ${a.avvisi.join('; ')}`); return; }
+    // Avvisi della lettura (es. una voce della Dashboard non trovata): una volta sola per apertura.
+    const nuovi = a.avvisi.filter((x) => !avvisiVisti.has(x));
+    nuovi.forEach((x) => avvisiVisti.add(x));
+    if (nuovi.length) mostraAvviso(nuovi.join('; '));
+  });
+
+  vista = store.carica();
+  ridisegna();
+  document.documentElement.dataset.primoDisegnoMs = String(Math.round(performance.now() - t0));
+
+  // Ritorno in primo piano, rete tornata, tocco sulla riga di stato: una sola rilettura alla volta.
+  let ultimaRilettura = 0;
+  const torna = () => {
+    if (document.visibilityState !== 'visible') return;
+    ridisegna(); // "oggi" e "ieri" giusti anche dopo la mezzanotte
+    if (Date.now() - ultimaRilettura < 2000) return;
+    ultimaRilettura = Date.now();
+    store.riprova();
+    store.aggiorna().catch(() => {});
+  };
+  document.addEventListener('visibilitychange', torna);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) torna(); });
+  window.addEventListener('online', () => { extra.senzaRete = false; torna(); });
+  window.addEventListener('offline', () => { extra.senzaRete = true; ridisegna(); });
+  document.getElementById('stato').addEventListener('click', () => { ultimaRilettura = 0; torna(); });
+  document.getElementById('spesa').addEventListener('click', () => mostraAvviso('Il pannello per registrare arriva con il prossimo passo (Compito 5).'));
+}

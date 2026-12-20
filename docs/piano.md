@@ -75,7 +75,14 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 
 ### Compito 4: Home "Notte"
 **File:** `index.html`, `app/home.js`, `style.css`.
-- [ ] Anello con residuo dentro, giorni al 25, € al giorno; chip Suocera/Moglie/Michele/Rimborsi; ultimi movimenti; pulsante "＋ Spesa".
+- [x] Anello con residuo dentro, giorni al 25, € al giorno; chip Suocera/Moglie/Michele/Rimborsi; ultimi movimenti; pulsante "＋ Spesa".
+
+**Fatto il 20/12/2026 (in attesa della prova su iPhone):**
+- Grafica dalla bozza "Notte" approvata (artifact "BudJet – tre bozze grafiche", direzione 1). Carattere di sistema, niente font esterni. L'anello misura residuo / "Disponibile per le spese variabili" (sezione QUANTO POSSO SPENDERE della Dashboard): menta, ambra sotto il 15%, rosso sotto zero (arco nascosto a 0). Residuo lungo → carattere più piccolo; "al giorno" nascosto se il residuo non è positivo.
+- Collegamento: al primo avvio l'app chiede un "codice di collegamento" (`budjet1:` + base64url di `{u: indirizzo API, t: token}`), salvato in `localStorage` (`budjet.config`). Lo genera Claude sul Mac e lo copia negli appunti; non va mai nel repository. Su iPhone, Safari e l'app aggiunta alla Home hanno memorie separate: dopo "Aggiungi a Home" (Compito 7) il codice va incollato di nuovo nell'app. Se il foglio rifiuta il codice compare "Ricollega".
+- Errori che riguardano dati (movimento rifiutato, coda non salvabile) restano a schermo finché non si toccano. Riga di stato: aggiornato alle…, in attesa, senza rete, lettura non riuscita (tocco = rileggi).
+- Verifica visiva a 375 e 320 px (iPhone e iPhone SE) con Chrome: nessuna sovrapposizione, anche con residuo "-1.234,56 €". Revisione separata fatta, correzioni applicate. 130 test verdi.
+- **Sicurezza:** il token sta in `localStorage` dell'origine `matteocris.github.io`, condivisa da tutti i siti GitHub Pages dell'account. Oggi è l'unico; non pubblicare altri siti Pages con script di terzi su questo account (o usare un dominio proprio).
 - [ ] Verifica su iPhone: nessuna sovrapposizione, apertura con dati in cache sotto 1 secondo.
 - [ ] Commit e push.
 

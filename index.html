@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BudJet">
+<meta name="format-detection" content="telephone=no">
+<meta name="referrer" content="no-referrer">
+<title>BudJet</title>
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="app/home.js">
+<link rel="modulepreload" href="app/store.js">
+<link rel="modulepreload" href="app/logic.js">
+</head>
+<body>
+<main id="home" class="vuota">
+  <header class="testa">
+    <span id="ciclo"></span>
+    <span id="giorni"></span>
+  </header>
+
+  <section id="anello" class="anello" data-tono="neutro" aria-label="Residuo del ciclo">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="traccia" cx="100" cy="100" r="88"/>
+      <circle class="arco" cx="100" cy="100" r="88" pathLength="100"/>
+    </svg>
+    <div class="centro">
+      <span class="etichetta">Residuo</span>
+      <span id="residuo" class="grande">—</span>
+      <span id="algiorno" class="etichetta"></span>
+    </div>
+  </section>
+
+  <div id="chips" class="chips"></div>
+
+  <button id="stato" class="stato" type="button" aria-live="polite"></button>
+
+  <section class="scheda">
+    <h2>Ultimi movimenti</h2>
+    <ul id="movimenti" class="lista"></ul>
+  </section>
+
+</main>
+
+<button id="spesa" class="fab" type="button" aria-label="Registra una spesa">＋ Spesa</button>
+<div id="avvisi" class="avvisi" aria-live="polite"></div>
+
+<script type="module">
+  import { avvia } from './app/home.js';
+  avvia();
+</script>
+</body>
+</html>
