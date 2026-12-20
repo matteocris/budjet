@@ -83,8 +83,8 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 - Errori che riguardano dati (movimento rifiutato, coda non salvabile) restano a schermo finché non si toccano. Riga di stato: aggiornato alle…, in attesa, senza rete, lettura non riuscita (tocco = rileggi).
 - Verifica visiva a 375 e 320 px (iPhone e iPhone SE) con Chrome: nessuna sovrapposizione, anche con residuo "-1.234,56 €". Revisione separata fatta, correzioni applicate. 130 test verdi.
 - **Sicurezza:** il token sta in `localStorage` dell'origine `matteocris.github.io`, condivisa da tutti i siti GitHub Pages dell'account. Oggi è l'unico; non pubblicare altri siti Pages con script di terzi su questo account (o usare un dominio proprio).
-- [ ] Verifica su iPhone: nessuna sovrapposizione, apertura con dati in cache sotto 1 secondo.
-- [ ] Commit e push.
+- [x] Verifica su iPhone: nessuna sovrapposizione, apertura con dati in cache sotto 1 secondo. (20/12/2026: Matteo conferma collegamento, apertura immediata e avviso "senza rete"; app collegata alla copia di prova.)
+- [x] Commit e push.
 
 ### Compito 5: Pannello inserimento e modifica
 **File:** `app/pannello.js`.
