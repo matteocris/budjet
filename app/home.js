@@ -4,6 +4,8 @@
 
 import { formatEuro } from './logic.js';
 import { creaStore } from './store.js';
+import { el } from './dom.js';
+import { apriPannello } from './pannello.js';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -130,17 +132,6 @@ export function testoStato({ inAttesa = 0, aggiornato = null, senzaRete = false,
 
 // ---------- pagina ----------
 
-function el(tag, attributi = {}, ...figli) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attributi)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const f of figli.flat()) if (f !== null && f !== undefined && f !== false) e.append(f); // testo: sempre come testo, mai HTML
-  return e;
-}
-
 function leggiConfig() {
   try { return JSON.parse(localStorage.getItem(CHIAVE_CONFIG) || 'null'); } catch { return null; }
 }
@@ -186,7 +177,7 @@ function disegna(d, extra) {
     el('span', { class: 'chip-nome' }, c.nome), ' ', el('b', {}, c.valore))));
 
   $('movimenti').replaceChildren(...(d.movimenti.length
-    ? d.movimenti.map((m) => el('li', { class: `mv ${m.tono}${m.inAttesa ? ' attesa' : ''}`, 'data-id': m.id },
+    ? d.movimenti.map((m) => el('li', { class: `mv ${m.tono}${m.inAttesa ? ' attesa' : ''}`, 'data-id': m.id, role: 'button', tabindex: '0', 'aria-label': `${m.titolo}, ${m.dettaglio}, ${m.importo} euro: tocca per modificare` },
       el('span', { class: 'mv-testo' }, el('span', { class: 'mv-titolo' }, m.titolo), el('small', {}, m.dettaglio, m.inAttesa ? el('em', {}, ' · in attesa') : null)),
       el('b', { class: 'mv-importo' }, m.importo)))
     : [el('li', { class: 'mv vuoto' }, 'Nessun movimento')]));
@@ -236,7 +227,8 @@ export function avvia() {
   }
 
   const store = creaStore({ url: config.url, token: config.token, storage: localStorage, ascolta: window, inLinea: () => navigator.onLine });
-  store.on('aggiornato', (v) => { vista = v; extra.erroreLettura = null; extra.senzaRete = !navigator.onLine; ridisegna(); });
+  let pannello = null; // pannello aperto, se c'è
+  store.on('aggiornato', (v) => { vista = v; extra.erroreLettura = null; extra.senzaRete = !navigator.onLine; ridisegna(); if (pannello) pannello.aggiorna(); });
   store.on('errore', (e) => {
     if (e.tipo === 'rete') { if (!e.op) { extra.senzaRete = true; ridisegna(); } return; }
     if (e.tipo === 'scartato') { mostraAvviso(`Il foglio ha rifiutato un movimento: ${e.errore}`, 'errore'); return; }
@@ -274,5 +266,25 @@ export function avvia() {
   window.addEventListener('online', () => { extra.senzaRete = false; torna(); });
   window.addEventListener('offline', () => { extra.senzaRete = true; ridisegna(); });
   document.getElementById('stato').addEventListener('click', () => { ultimaRilettura = 0; torna(); });
-  document.getElementById('spesa').addEventListener('click', () => mostraAvviso('Il pannello per registrare arriva con il prossimo passo (Compito 5).'));
+
+  // Pannello: "＋ Spesa" per un movimento nuovo, tocco su un movimento per modificarlo o eliminarlo.
+  const apri = (movimento = null) => {
+    if (pannello) return;
+    // Metà di una spesa divisa non ancora sul foglio: la nota ha ancora il segnaposto dell'altro ID.
+    if (movimento && String(movimento.id).startsWith('tmp-') && String(movimento.note || '').includes('{altro}')) {
+      mostraAvviso('Questa spesa divisa è ancora in invio: potrai modificarla appena è sul foglio.');
+      return;
+    }
+    pannello = apriPannello({ store, leggiVista: () => vista, movimento, avviso: mostraAvviso, quandoChiuso: () => { pannello = null; } });
+  };
+  document.getElementById('spesa').addEventListener('click', () => apri());
+  const lista = document.getElementById('movimenti');
+  const apriDaLista = (e) => {
+    const li = e.target.closest('li[data-id]');
+    if (!li) return;
+    const m = ((vista && vista.ultimi) || []).find((x) => x.id === li.dataset.id);
+    if (m) apri(m);
+  };
+  lista.addEventListener('click', apriDaLista);
+  lista.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apriDaLista(e); } });
 }

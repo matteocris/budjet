@@ -89,11 +89,21 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 ### Compito 5: Pannello inserimento e modifica
 **File:** `app/pannello.js`.
 **Usa:** `sottocategorieDi`, `validaMovimento`, `dividiConMoglie`, `salva`.
-- [ ] Tipo (Uscita/Entrata/Giroconto/Casa vac.), tastierino, categorie rapide + "Tutte…" con ricerca, sottocategoria vincolata (si azzera se cambia categoria), conto predefinito Principale, dettagli (data oggi, descrizione, note), "Dividi con Moglie" con chi ha pagato.
-- [ ] Tocco su un movimento: pannello compilato con Modifica ed Elimina (conferma prima di eliminare).
-- [ ] Registra disattivato finché `validaMovimento` restituisce errori.
-- [ ] Come oggi (deciso 19/12/2026): con Rimborsi si spuntano gli anticipi aperti dell'ente (`idsDaChiudere`); con Casa vacanze si sceglie la categoria di Angoletto (tipo proposto da `angoletto.tipi`) e se la spesa è dal conto personale o da quello della casa vacanze (`soloAngoletto`).
-- [ ] Commit e push.
+- [x] Tipo (Uscita/Entrata/Giroconto/Casa vac.), tastierino, categorie rapide + "Tutte…" con ricerca, sottocategoria vincolata (si azzera se cambia categoria), conto predefinito Principale, dettagli (data oggi, descrizione, note), "Dividi con Moglie" con chi ha pagato.
+- [x] Tocco su un movimento: pannello compilato con Modifica ed Elimina (conferma prima di eliminare).
+- [x] Registra disattivato finché `validaMovimento` restituisce errori.
+- [x] Come oggi (deciso 19/12/2026): con Rimborsi si spuntano gli anticipi aperti dell'ente (`idsDaChiudere`); con Casa vacanze si sceglie la categoria di Angoletto (tipo proposto da `angoletto.tipi`) e se la spesa è dal conto personale o da quello della casa vacanze (`soloAngoletto`).
+- [x] Commit e push.
+
+**Fatto il 20/12/2026:**
+- `app/pannello.js`: logica pura (tastierino, `preparaInvio`, categorie rapide, ricerca "Tutte…", anticipi dell'ente, avvisi sulle righe collegate) e pannello dal basso; `app/dom.js` (aiuto `el` condiviso); la Home apre il pannello da "＋ Spesa" e dal tocco su un movimento.
+- Categorie rapide: le 6 più usate del tipo (conteggio sul telefono in `budjet.uso` + ultimi movimenti del foglio). Descrizione sempre visibile con i suggerimenti delle descrizioni recenti; data e note in "Data e note".
+- "Ha pagato lei": una sola riga con la metà di Matteo sul conto scelto (come deciso il 18/12). La web app vecchia scriveva invece due righe su Contanti (uscita + entrata Conti famiglia/Moglie): se serve tornare a quel modo, va deciso.
+- Casa vac.: "Pagata dal conto della casa vacanze" → solo Angoletto (`soloAngoletto`); "mio" → Uscita Casa vacanze/Anticipo spese sul conto scelto + Angoletto. Uscita Casa vacanze/Anticipo spese scelta a mano: "Registra anche in Angoletto" a scelta.
+- Modifica: tutti i campi per ID, senza divisione/anticipi/Angoletto; avvisi se la riga è metà di una divisa, parte km o rimborso, Casa vacanze. Una metà divisa ancora in invio non si apre finché non è sul foglio.
+- Prova sulla copia con la rete vera: semplice, divisa io/lei, giroconto, anticipo + rimborso con chiusura e parte km, casa solo Angoletto e dal mio conto, modifica, eliminazione: tutto ok (M-0438…M-0446).
+- Revisione separata fatta, correzioni applicate (anticipi chiusi nel frattempo, Giroconto scelto prima delle categorie, note troppo lunghe con divisione, tastiera dell'iPhone sopra il pannello, chiusura accidentale, ritocco della stessa categoria, fuoco e resti alla chiusura). 153 test verdi.
+- Da provare su iPhone: registrare, modificare, eliminare; con la tastiera aperta il campo resta visibile.
 
 ### Compito 6: Situazione e Anno
 **File:** `app/situazione.js`, `app/anno.js`.
