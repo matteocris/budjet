@@ -11,21 +11,15 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="referrer" content="no-referrer">
 <title>BudJet</title>
-<link rel="stylesheet" href="style.css">
-<link rel="modulepreload" href="app/home.js">
-<link rel="modulepreload" href="app/store.js">
-<link rel="modulepreload" href="app/logic.js">
-<link rel="modulepreload" href="app/pannello.js">
-<link rel="modulepreload" href="app/dom.js">
-<link rel="modulepreload" href="app/pagine.js">
+<link rel="stylesheet" href="style.css?v=202612201644">
+<link rel="modulepreload" href="app/home.js?v=202612201644">
+<link rel="modulepreload" href="app/store.js?v=202612201644">
+<link rel="modulepreload" href="app/logic.js?v=202612201644">
+<link rel="modulepreload" href="app/pannello.js?v=202612201644">
+<link rel="modulepreload" href="app/dom.js?v=202612201644">
+<link rel="modulepreload" href="app/pagine.js?v=202612201644">
 </head>
 <body>
-<nav class="schede" aria-label="Pagine">
-  <a href="#" data-pagina="home" aria-current="page">Oggi</a>
-  <a href="#situazione" data-pagina="situazione">Situazione</a>
-  <a href="#anno" data-pagina="anno">Anno</a>
-</nav>
-
 <main id="home" class="vuota">
   <header class="testa">
     <span id="ciclo"></span>
@@ -59,11 +53,27 @@
 <main id="pagina-situazione" class="pagina" hidden></main>
 <main id="pagina-anno" class="pagina" hidden></main>
 
-<button id="spesa" class="fab" type="button" aria-label="Registra una spesa">＋ Spesa</button>
+<nav class="dock" aria-label="Pagine">
+  <a href="#" data-pagina="home" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" opacity=".35"/><path d="M12 4a8 8 0 0 1 8 8"/></svg>
+    <span>Oggi</span>
+  </a>
+  <a href="#situazione" data-pagina="situazione">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h9M5 17h11"/></svg>
+    <span>Situazione</span>
+  </a>
+  <a href="#anno" data-pagina="anno">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-6M12 19V6M18 19v-9"/></svg>
+    <span>Anno</span>
+  </a>
+  <button id="spesa" class="dock-piu" type="button" aria-label="Registra una spesa">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+</nav>
 <div id="avvisi" class="avvisi" aria-live="polite"></div>
 
 <script type="module">
-  import { avvia } from './app/home.js';
+  import { avvia } from './app/home.js?v=202612201644';
   avvia();
 </script>
 </body>

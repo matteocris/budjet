@@ -42,6 +42,7 @@ Da evitare: dati scritti male nel foglio (sottocategoria incoerente, ID duplicat
 - Mai il token, password o dati personali nel repository: il repository è pubblico. Il token sta nelle Proprietà dello script Apps Script e, sull'iPhone, nella memoria locale dell'app.
 - Prima di lavori ripetitivi o in blocco, proponi come automatizzarli invece di far autorizzare a Matteo tante operazioni una per una.
 - Messaggi di commit in italiano, brevi e descrittivi.
+- Prima di ogni commit che cambia l'app (`index.html`, `style.css`, `app/`), lancia `node strumenti/versione.mjs`: aggiorna il numero di versione dei file, così Safari non mischia file vecchi e nuovi.
 
 ## Documenti
 - `docs/progetto.md`: progetto approvato il 18/12/2026.

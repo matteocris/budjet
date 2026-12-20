@@ -2,11 +2,11 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js';
-import { creaStore } from './store.js';
-import { el } from './dom.js';
-import { apriPannello } from './pannello.js';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js';
+import { formatEuro } from './logic.js?v=202612201644';
+import { creaStore } from './store.js?v=202612201644';
+import { el } from './dom.js?v=202612201644';
+import { apriPannello } from './pannello.js?v=202612201644';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612201644';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -188,7 +188,7 @@ function disegna(d, extra) {
 }
 
 function schermataCollegamento(onFatto) {
-  const fuori = [...document.querySelectorAll('main, .schede, #spesa')];
+  const fuori = [...document.querySelectorAll('main, .dock')];
   fuori.forEach((x) => x.setAttribute('inert', ''));
   const campo = el('textarea', { id: 'codice', rows: 4, autocapitalize: 'off', autocomplete: 'off', spellcheck: 'false',
     placeholder: 'budjet1:…', 'aria-label': 'Codice di collegamento' });
@@ -236,7 +236,7 @@ export function avvia() {
     if (pannello) pannello.chiudi(); // gesto "indietro" col pannello aperto: si chiude il pannello
     const p = pagina();
     for (const [nome, id] of [['home', 'home'], ['situazione', 'pagina-situazione'], ['anno', 'pagina-anno']]) document.getElementById(id).hidden = nome !== p;
-    document.querySelectorAll('.schede a').forEach((a) => {
+    document.querySelectorAll('.dock a').forEach((a) => {
       if (a.dataset.pagina === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     ridisegna();

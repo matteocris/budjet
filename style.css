@@ -40,7 +40,7 @@ body {
 main {
   max-width: 480px;
   margin: 0 auto;
-  padding: 10px calc(var(--sicura-dx) + 18px) calc(var(--sicura-giu) + 96px) calc(var(--sicura-sx) + 18px);
+  padding: calc(var(--sicura-su) + 16px) calc(var(--sicura-dx) + 18px) calc(var(--sicura-giu) + 104px) calc(var(--sicura-sx) + 18px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -167,26 +167,58 @@ main {
 }
 .stato:empty { display: none; }
 
-/* ---------- pulsante Spesa ---------- */
+/* ---------- barra in basso: pagine + registra ---------- */
 
-.fab {
+.dock {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--sicura-giu) + 18px);
+  bottom: calc(var(--sicura-giu) + 12px);
   transform: translateX(-50%);
-  height: 56px;
-  padding: 0 30px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 32px;
+  background: rgba(22, 28, 50, .78);
+  border: 1px solid var(--bordo);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+.dock a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 66px;
+  height: 52px;
+  padding: 0 8px;
+  border-radius: 26px;
+  color: var(--tenue);
+  text-decoration: none;
+  font-size: 11px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.dock a[aria-current="page"] { color: var(--menta); background: rgba(78, 240, 180, .1); }
+.dock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.dock-piu {
+  width: 52px;
+  height: 52px;
+  margin-left: 6px;
   border: 0;
-  border-radius: 28px;
+  border-radius: 50%;
   background: var(--menta);
   color: var(--sfondo);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  box-shadow: 0 0 30px rgba(78, 240, 180, .55);
-  z-index: 10;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 22px rgba(78, 240, 180, .5);
 }
-.fab:active { transform: translateX(-50%) scale(.96); }
+.dock-piu svg { width: 26px; height: 26px; stroke-width: 2.8; }
+.dock-piu:active { transform: scale(.94); }
+@media (max-width: 340px) { .dock a { min-width: 58px; padding: 0 4px; } }
 
 /* ---------- prima apertura, avvisi, collegamento ---------- */
 
@@ -520,32 +552,7 @@ input[type="date"].campo { display: block; min-width: 0; text-align: left; }
 .p-conferma-box h3 { font-size: 18px; }
 .p-conferma-tasti { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
 
-/* ---------- schede in alto e pagine Situazione / Anno (Compito 6) ---------- */
-
-.schede {
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  display: flex;
-  justify-content: center;
-  gap: 4px;
-  padding: calc(var(--sicura-su) + 8px) calc(var(--sicura-dx) + 12px) 8px calc(var(--sicura-sx) + 12px);
-  background: rgba(7, 9, 15, .72);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-.schede a {
-  min-height: 36px;
-  display: flex;
-  align-items: center;
-  padding: 0 14px;
-  border-radius: 18px;
-  color: var(--tenue);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
-}
-.schede a[aria-current="page"] { background: rgba(255, 255, 255, .12); color: var(--testo); }
+/* ---------- pagine Situazione / Anno (Compito 6) ---------- */
 
 main[hidden] { display: none; }
 .vuoto-pagina { color: var(--tenue); text-align: center; padding: 40px 0; }

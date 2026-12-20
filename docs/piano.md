@@ -118,7 +118,8 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 - Anno: saldo per ciclo a barre (verde sopra lo zero, rosso sotto); il tocco su un ciclo ne mostra entrate e spese fino al saldo; somma dei cicli e saldo medio dei cicli chiusi.
 - Verifica: test automatico che ogni numero della Dashboard compaia in una delle due pagine; ripetuto sui dati della copia di prova (127 voci, nessuna mancante; nascosti solo gli enti dei rimborsi tutti a zero).
 - Revisione separata fatta, correzioni applicate (colori del confronto sul ciclo parziale, tabelle larghe a 320 px, gesto indietro col pannello aperto, "Altre" e fuoco che si perdevano all'aggiornamento, media sui soli cicli chiusi). 161 test verdi.
-- Da provare su iPhone.
+- Prima prova su iPhone (20/12): schede in alto scomode e senza raccordo grafico, e al tocco non cambiava niente. Causa: Safari teneva in memoria per alcuni minuti i file vecchi del programma insieme alla pagina nuova. Corretto: barra unica in basso, in vetro, con Oggi · Situazione · Anno e il "+" verde per registrare; numero di versione `?v=…` su tutti i file (`node strumenti/versione.mjs` prima di ogni commit che cambia l'app; un test controlla che sia uguale ovunque).
+- Da riprovare su iPhone.
 
 ### Compito 7: Installazione
 **File:** `manifest.webmanifest`, `sw.js`, icone.

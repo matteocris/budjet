@@ -2,9 +2,9 @@
 // Le funzioni pure (premiTasto, preparaInvio, categorieRapide…) si provano con node --test;
 // apriPannello() disegna il pannello dal basso e passa allo store ciò che preparaInvio restituisce.
 
-import { CONTI, STATI_RIMBORSO, dividiConMoglie, formatEuro, sottocategorieDi, validaMovimento } from './logic.js';
-import { el } from './dom.js';
-import { nuovoIdCliente } from './store.js';
+import { CONTI, STATI_RIMBORSO, dividiConMoglie, formatEuro, sottocategorieDi, validaMovimento } from './logic.js?v=202612201644';
+import { el } from './dom.js?v=202612201644';
+import { nuovoIdCliente } from './store.js?v=202612201644';
 
 export const TIPI_PANNELLO = [
   { v: 'Uscita', nome: 'Uscita' },
@@ -358,7 +358,7 @@ export function apriPannello({ store, leggiVista, movimento = null, avviso, quan
   let confermaElimina = false;
   let inviato = false;
 
-  const fuori = [...document.querySelectorAll('main, .schede, #spesa')];
+  const fuori = [...document.querySelectorAll('main, .dock')];
   fuori.forEach((x) => x && x.setAttribute('inert', ''));
   document.body.classList.add('bloccato');
 
