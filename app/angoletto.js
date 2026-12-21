@@ -3,9 +3,9 @@
 // della casa vacanze si registrano dal pannello (Casa vacanze).
 // datiAngoletto è pura (si prova con node --test); disegnaAngoletto scrive nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211214';
-import { el } from './dom.js?v=202612211214';
-import { scheda, riga } from './pagine.js?v=202612211214';
+import { formatEuro } from './logic.js?v=202612211230';
+import { el } from './dom.js?v=202612211230';
+import { scheda, riga } from './pagine.js?v=202612211230';
 
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const euro = (x) => (num(x) === null ? '—' : formatEuro(x).replace(/^-/, '−'));
@@ -27,8 +27,78 @@ function tre(t) {
   ];
 }
 
-export function datiAngoletto(d) {
+// ---------- calendario del mese ----------
+
+const NOMI_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+const CANALI_NOTI = ['Airbnb', 'Booking', 'Diretto'];
+const chiaveCanale = (c) => (CANALI_NOTI.includes(c) ? c.toLowerCase() : 'altro');
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const daIso = (s) => { const [a, m, g] = String(s).split('-').map(Number); return new Date(a, m - 1, g); };
+const breve = (s) => { const d = daIso(s); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
+
+// mese: 'AAAA-MM'. Ogni giorno ha una "mattina" (la notte prima: soggiorno che parte o continua)
+// e una "sera" (la notte di quel giorno). Arrivo = solo sera colorata, partenza = solo mattina.
+export function datiCalendario(soggiorni, mese, oggi = new Date()) {
+  const [anno, m] = mese.split('-').map(Number);
+  const giorni = new Date(anno, m, 0).getDate();
+  const notte = new Map(); // 'AAAA-MM-GG' → indice del soggiorno che dorme quella notte
+  (soggiorni || []).forEach((s, i) => {
+    if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s.dal) || !/^\d{4}-\d{2}-\d{2}$/.test(s.al)) return;
+    for (let d = daIso(s.dal); iso(d) < s.al; d.setDate(d.getDate() + 1)) notte.set(iso(d), i);
+  });
+  const perCanale = new Map();
+  let prenotate = 0;
+  const celle = [];
+  for (let g = 1; g <= giorni; g++) {
+    const d = new Date(anno, m - 1, g);
+    const ieri = new Date(anno, m - 1, g - 1);
+    const sera = notte.has(iso(d)) ? notte.get(iso(d)) : null;
+    const mattina = notte.has(iso(ieri)) ? notte.get(iso(ieri)) : null;
+    if (sera !== null) {
+      prenotate++;
+      const c = soggiorni[sera].canale;
+      perCanale.set(c, (perCanale.get(c) || 0) + 1);
+    }
+    celle.push({
+      giorno: g,
+      data: iso(d),
+      mattina: mattina === null ? null : chiaveCanale(soggiorni[mattina].canale),
+      sera: sera === null ? null : chiaveCanale(soggiorni[sera].canale),
+      soggiorno: sera !== null ? sera : mattina, // tocco: il soggiorno della sera, altrimenti quello che parte
+      oggi: iso(d) === iso(oggi),
+    });
+  }
+  const vuoteIniziali = (new Date(anno, m - 1, 1).getDay() + 6) % 7; // lunedì = 0
+  return {
+    mese,
+    titolo: `${NOMI_MESI[m - 1]} ${anno}`,
+    vuoteIniziali,
+    celle,
+    prenotate,
+    libere: giorni - prenotate,
+    perCanale: [...perCanale.entries()].sort((a, b) => b[1] - a[1]).map(([canale, notti]) => ({ canale, notti, chiave: chiaveCanale(canale) })),
+  };
+}
+
+export function spostaMese(mese, passi) {
+  const [a, m] = mese.split('-').map(Number);
+  const d = new Date(a, m - 1 + passi, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+export function dettaglioSoggiorno(s) {
+  if (!s) return null;
+  const notti = num(s.notti) !== null ? `${s.notti} ${s.notti === 1 ? 'notte' : 'notti'}` : '';
+  return { periodo: `${breve(s.dal)} → ${breve(s.al)}`, nota: [s.canale, notti].filter(Boolean).join(' · '), netto: euro(s.netto) };
+}
+
+// scelta: { anno, mese ('AAAA-MM'), soggiorno (indice toccato) }
+export function datiAngoletto(d, scelta = {}, oggi = new Date()) {
   if (!d) return null;
+  const anno = scelta.anno && d.perAnno && d.perAnno[scelta.anno] ? scelta.anno : d.anno;
+  const perAnno = (d.perAnno && d.perAnno[anno]) || { annoTot: d.annoTot, tabella: d.tabella };
+  const mese = scelta.mese || iso(oggi).slice(0, 7);
+  const soggiorni = Array.isArray(d.soggiorni) ? d.soggiorni : null;
   const p = (d.conti && d.conti.pulizie) || {};
   const l = (d.conti && d.conti.lavanderia) || {};
   const prossimi = (d.prossimi || []).map((x) => ({
@@ -40,10 +110,13 @@ export function datiAngoletto(d) {
     sync: `Prenotazioni aggiornate da Lodgify: ${d.ultimaSync || 'mai'}`,
     avviso: d.esitoSync && d.esitoSync !== 'OK' ? `Ultimo aggiornamento da Lodgify non riuscito: ${d.esitoSync}` : '',
     mese: { titolo: `Questo mese · ${(d.meseCorrente && d.meseCorrente.nome) || ''}`, tre: tre(d.meseCorrente && d.meseCorrente.t) },
-    anno: d.anno,
+    anno,
+    // Calendario: solo se lo script dell'Angoletto manda i soggiorni (versione della libreria recente)
+    calendario: soggiorni ? datiCalendario(soggiorni, mese, oggi) : null,
+    soggiornoScelto: soggiorni && Number.isInteger(scelta.soggiorno) ? dettaglioSoggiorno(soggiorni[scelta.soggiorno]) : null,
     anni: [...(d.anni || [])].sort((a, b) => b - a),
-    annoTot: tre(d.annoTot),
-    tabella: (d.tabella || []).map((t) => ({
+    annoTot: tre(perAnno.annoTot),
+    tabella: (perAnno.tabella || []).map((t) => ({
       mese: MESI_BREVI[t.mese] || t.mese,
       inc: euroTondo(t.inc), spe: euroTondo(t.spe), ris: euroTondo(t.ris),
       futuro: !!t.futuro,
@@ -67,7 +140,7 @@ export function datiAngoletto(d) {
 }
 
 // stato: testo sotto il titolo ('aggiorno…', 'senza rete: dati delle 11:20', …)
-export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {} } = {}) {
+export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {}, scegliMese = () => {}, scegliSoggiorno = () => {} } = {}) {
   const testa = el('header', { class: 'testa' }, el('span', {}, "L'Angoletto di Mirtilla"), el('span', {}, stato));
   if (!d) {
     radice.replaceChildren(testa, el('p', { class: 'vuoto-pagina' }, stato.startsWith('aggiorno') ? 'Carico i dati della casa vacanze…' : 'Dati della casa vacanze non disponibili.'));
@@ -83,6 +156,7 @@ export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {} 
     testa,
     d.avviso ? el('p', { class: 'ang-avviso', role: 'status' }, d.avviso) : null,
     scheda(d.mese.titolo, treBlocchi(d.mese.tre)),
+    d.calendario ? schedaCalendario(d.calendario, d.soggiornoScelto, scegliMese, scegliSoggiorno) : null,
     el('section', { class: 'scheda' },
       el('div', { class: 'scheda-testa' }, el('h2', {}, 'Anno'), d.anni.length > 1 ? scelta : el('span', {}, String(d.anno))),
       treBlocchi(d.annoTot)),
@@ -108,4 +182,36 @@ export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {} 
       'Speso = quello che registri in "Altri costi" (anche da BudJet).'),
   ];
   radice.replaceChildren(...parti.filter(Boolean));
+}
+
+const GIORNI_SETTIMANA = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
+
+function schedaCalendario(c, scelto, scegliMese, scegliSoggiorno) {
+  const freccia = (testo, etichetta, passi) => el('button', { type: 'button', class: 'cal-freccia', 'aria-label': etichetta, onclick: () => scegliMese(passi) }, testo);
+  const cella = (x) => {
+    const classi = ['cal-giorno'];
+    if (x.oggi) classi.push('oggi');
+    if (x.mattina && x.sera) classi.push('pieno'); // notte in mezzo a un soggiorno o cambio ospiti
+    else if (x.mattina || x.sera) classi.push('mezzo'); // solo arrivo o solo partenza
+    // Mezza cella colorata: a sinistra la mattina (partenza), a destra la sera (arrivo)
+    const stile = `--mattina: var(--canale-${x.mattina || 'libero'}); --sera: var(--canale-${x.sera || 'libero'})`;
+    const etichetta = `${x.giorno}${x.sera ? `, notte ${x.sera}` : ', notte libera'}${x.mattina && x.mattina !== x.sera ? `, partenza ${x.mattina}` : ''}`;
+    return x.soggiorno !== null
+      ? el('button', { type: 'button', class: classi.join(' '), style: stile, 'aria-label': etichetta, onclick: () => scegliSoggiorno(x.soggiorno) }, String(x.giorno))
+      : el('span', { class: classi.join(' '), style: stile, 'aria-label': etichetta }, String(x.giorno));
+  };
+  return el('section', { class: 'scheda calendario' },
+    el('div', { class: 'scheda-testa' },
+      freccia('‹', 'Mese precedente', -1),
+      el('h2', { 'aria-live': 'polite' }, c.titolo),
+      freccia('›', 'Mese successivo', 1)),
+    el('div', { class: 'cal-griglia' },
+      GIORNI_SETTIMANA.map((g) => el('span', { class: 'cal-intesta', 'aria-hidden': 'true' }, g)),
+      Array.from({ length: c.vuoteIniziali }, () => el('span', { class: 'cal-vuota', 'aria-hidden': 'true' })),
+      c.celle.map(cella)),
+    el('p', { class: 'cal-riepilogo' },
+      el('b', {}, `${c.prenotate} ${c.prenotate === 1 ? 'notte prenotata' : 'notti prenotate'}`), ` · ${c.libere} ${c.libere === 1 ? 'libera' : 'libere'}`),
+    c.perCanale.length ? el('p', { class: 'cal-canali' }, c.perCanale.map((x) =>
+      el('span', {}, el('i', { class: `pallino canale-${x.chiave}`, 'aria-hidden': 'true' }), `${x.canale} ${x.notti}`))) : null,
+    scelto ? riga(scelto.periodo, scelto.netto, { nota: scelto.nota, classe: 'cal-scelto' }) : null);
 }

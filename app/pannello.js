@@ -2,9 +2,9 @@
 // Le funzioni pure (premiTasto, preparaInvio, categorieRapide…) si provano con node --test;
 // apriPannello() disegna il pannello dal basso e passa allo store ciò che preparaInvio restituisce.
 
-import { CONTI, STATI_RIMBORSO, dividiConMoglie, formatEuro, sottocategorieDi, validaMovimento } from './logic.js?v=202612211214';
-import { el } from './dom.js?v=202612211214';
-import { nuovoIdCliente } from './store.js?v=202612211214';
+import { CONTI, STATI_RIMBORSO, dividiConMoglie, formatEuro, sottocategorieDi, validaMovimento } from './logic.js?v=202612211230';
+import { el } from './dom.js?v=202612211230';
+import { nuovoIdCliente } from './store.js?v=202612211230';
 
 export const TIPI_PANNELLO = [
   { v: 'Uscita', nome: 'Uscita' },

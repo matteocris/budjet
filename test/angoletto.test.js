@@ -109,3 +109,61 @@ test('store.angoletto: errore dell\'API non cancella la copia; al massimo 3 anni
   await assert.rejects(store.angoletto(), /ANGOLETTO_ID mancante/);
   assert.equal(store.angolettoInMemoria().anno, 2026);
 });
+
+// ---------- calendario e anni (versione della libreria con perAnno e soggiorni) ----------
+import { datiCalendario, spostaMese } from '../app/angoletto.js';
+
+const soggiorni = [
+  { dal: '2026-12-20', al: '2026-12-27', canale: 'Booking', notti: 7, netto: 500 },
+  { dal: '2026-12-27', al: '2027-01-02', canale: 'Airbnb', notti: 6, netto: 410.2 },
+  { dal: '2026-11-28', al: '2026-12-02', canale: 'Diretto', notti: 4, netto: 300 },
+  { dal: '2026-12-10', al: '2026-12-11', canale: 'Vrbo', notti: 1, netto: 90 },
+];
+
+test('calendario: notti per canale, arrivo e partenza a metà, cambio ospiti con due colori', () => {
+  const c = datiCalendario(soggiorni, '2026-12', new Date(2026, 11, 21));
+  assert.equal(c.titolo, 'dicembre 2026');
+  assert.equal(c.vuoteIniziali, 1); // 1/12/2026 è martedì
+  assert.equal(c.celle.length, 31);
+  assert.equal(c.prenotate, 1 + 7 + 5 + 1); // 1/12 (Diretto), 20-26 Booking, 27-31 Airbnb, 10/12 Vrbo
+  assert.equal(c.libere, 31 - 14);
+  assert.deepEqual(c.perCanale.map((x) => [x.canale, x.notti, x.chiave]), [['Booking', 7, 'booking'], ['Airbnb', 5, 'airbnb'], ['Diretto', 1, 'diretto'], ['Vrbo', 1, 'altro']]);
+  const g = (n) => c.celle[n - 1];
+  assert.deepEqual([g(20).mattina, g(20).sera], [null, 'booking']); // arrivo: solo la sera
+  assert.deepEqual([g(21).mattina, g(21).sera], ['booking', 'booking']);
+  assert.deepEqual([g(27).mattina, g(27).sera], ['booking', 'airbnb']); // parte uno, arriva l'altro
+  assert.deepEqual([g(2).mattina, g(2).sera], ['diretto', null]); // partenza: solo la mattina
+  assert.equal(g(2).soggiorno, 2); // il tocco sul giorno di partenza mostra chi parte
+  assert.equal(g(27).soggiorno, 1); // con cambio ospiti, chi arriva
+  assert.equal(g(15).soggiorno, null);
+  assert.equal(g(21).oggi, true);
+});
+
+test('calendario: mese senza soggiorni, dati strani ignorati; spostaMese a cavallo d\'anno', () => {
+  const c = datiCalendario([null, { dal: 'x', al: '2026-12-01' }], '2027-02', new Date(2026, 11, 21));
+  assert.equal(c.celle.length, 28);
+  assert.equal(c.prenotate, 0);
+  assert.equal(c.libere, 28);
+  assert.equal(spostaMese('2026-12', 1), '2027-01');
+  assert.equal(spostaMese('2027-01', -1), '2026-12');
+});
+
+test('datiAngoletto: anno scelto dai dati già sul telefono, calendario e soggiorno toccato', () => {
+  const r = risposta();
+  r.perAnno = { 2025: { annoTot: t(100, 50), tabella: [{ mese: 'marzo', inc: 100, spe: 50, ris: 50, futuro: false }] }, 2026: { annoTot: r.annoTot, tabella: r.tabella } };
+  r.soggiorni = soggiorni;
+  const oggi = new Date(2026, 11, 21);
+  const d = datiAngoletto(r, { anno: 2025 }, oggi);
+  assert.equal(d.anno, 2025);
+  assert.equal(d.annoTot[0].valore, '100,00 €');
+  assert.equal(d.tabella[0].mese, 'mar');
+  assert.equal(d.mese.titolo, 'Questo mese · dicembre 2026'); // "questo mese" non cambia con l'anno
+  assert.equal(d.calendario.mese, '2026-12');
+  assert.equal(datiAngoletto(r, { mese: '2027-01' }, oggi).calendario.titolo, 'gennaio 2027');
+  assert.deepEqual(datiAngoletto(r, { soggiorno: 1 }, oggi).soggiornoScelto, { periodo: '27/12 → 02/01', nota: 'Airbnb · 6 notti', netto: '410,20 €' });
+  // Anno non presente o libreria vecchia (niente perAnno, niente soggiorni): come prima, senza calendario
+  assert.equal(datiAngoletto(r, { anno: 1999 }, oggi).anno, 2026);
+  const vecchia = datiAngoletto(risposta(), {}, oggi);
+  assert.equal(vecchia.calendario, null);
+  assert.equal(vecchia.annoTot[2].valore, '−2.175,07 €');
+});

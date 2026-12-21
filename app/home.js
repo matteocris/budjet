@@ -2,12 +2,12 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612211214';
-import { creaStore, ErroreRete } from './store.js?v=202612211214';
-import { el } from './dom.js?v=202612211214';
-import { apriPannello } from './pannello.js?v=202612211214';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211214';
-import { datiAngoletto, disegnaAngoletto } from './angoletto.js?v=202612211214';
+import { formatEuro } from './logic.js?v=202612211230';
+import { creaStore, ErroreRete } from './store.js?v=202612211230';
+import { el } from './dom.js?v=202612211230';
+import { apriPannello } from './pannello.js?v=202612211230';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211230';
+import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612211230';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -260,7 +260,11 @@ export function avvia() {
   const PAGINE = { '#situazione': 'situazione', '#anno': 'anno', '#angoletto': 'angoletto' };
   const pagina = () => PAGINE[location.hash] || 'home';
   // Angoletto: anno scelto (null = in corso), stato della lettura, lettura dal foglio (dopo il collegamento)
-  const ang = { anno: null, stato: '', numero: 0, ultima: 0, leggi: null, inMemoria: () => null };
+  const ang = { anno: null, mese: null, soggiorno: null, stato: '', numero: 0, ultima: 0, leggi: null, inMemoria: () => null };
+  // Lo script dell'Angoletto recente manda tutti gli anni insieme (perAnno): il cambio d'anno non chiede nulla.
+  // Con una versione vecchia della libreria si legge l'anno scelto, come prima.
+  const tuttiGliAnni = () => { const c = ang.inMemoria(null); return !!(c && c.perAnno); };
+  const annoDaLeggere = () => (tuttiGliAnni() ? null : ang.anno);
   const ridisegna = () => {
     disegna(datiHome(vista, new Date()), extra);
     const p = pagina();
@@ -273,14 +277,24 @@ export function avvia() {
     });
     // Selettore dell'anno aperto: non lo si rifà sotto il dito (iOS lo chiuderebbe).
     const sceltaAperta = document.activeElement && document.activeElement.classList.contains('scegli-anno');
-    if (p === 'angoletto' && !sceltaAperta) disegnaAngoletto(document.getElementById('pagina-angoletto'), datiAngoletto(ang.inMemoria(ang.anno)), {
-      stato: ang.stato,
-      scegliAnno: (a) => {
-        const corrente = ang.inMemoria(null);
-        ang.anno = corrente && corrente.anno === a ? null : a;
-        caricaAngoletto(true);
-      },
-    });
+    if (p === 'angoletto' && !sceltaAperta) disegnaAngoletto(document.getElementById('pagina-angoletto'),
+      datiAngoletto(ang.inMemoria(annoDaLeggere()), { anno: ang.anno, mese: ang.mese, soggiorno: ang.soggiorno }), {
+        stato: ang.stato,
+        scegliAnno: (a) => {
+          const corrente = ang.inMemoria(null);
+          ang.anno = corrente && corrente.anno === a ? null : a;
+          if (tuttiGliAnni()) ridisegna(); else caricaAngoletto(true);
+        },
+        scegliMese: (passi) => {
+          const ora = new Date();
+          ang.mese = spostaMese(ang.mese || `${ora.getFullYear()}-${String(ora.getMonth() + 1).padStart(2, '0')}`, passi);
+          ang.soggiorno = null;
+          ridisegna();
+          const b = document.querySelector(`#pagina-angoletto .cal-freccia[aria-label="${passi < 0 ? 'Mese precedente' : 'Mese successivo'}"]`);
+          if (b) b.focus({ preventScroll: true }); // il fuoco resta sulla freccia (VoiceOver)
+        },
+        scegliSoggiorno: (i) => { ang.soggiorno = ang.soggiorno === i ? null : i; ridisegna(); },
+      });
   };
   // Legge il cruscotto dell'Angoletto (lento: ~8 s). Intanto la pagina mostra l'ultima copia sul telefono.
   const caricaAngoletto = (subito = false) => {
@@ -288,7 +302,7 @@ export function avvia() {
     if (!subito && Date.now() - ang.ultima < 60000) return; // appena letto: niente doppioni
     ang.ultima = Date.now();
     const numero = ++ang.numero;
-    const anno = ang.anno;
+    const anno = annoDaLeggere();
     ang.stato = 'aggiorno…';
     ridisegna();
     ang.leggi(anno).then(() => {

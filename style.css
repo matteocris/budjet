@@ -659,3 +659,39 @@ main[hidden] { display: none; }
 .voce.secondaria .voce-nome, .voce.secondaria .voce-valore { font-size: 13px; color: var(--tenue); font-weight: 400; }
 .ang-avviso { background: rgba(255, 200, 87, .12); border: 1px solid rgba(255, 200, 87, .35); color: var(--ambra); border-radius: 14px; padding: 10px 14px; font-size: 14px; }
 .ang-nota { padding: 0 4px 8px; }
+
+/* Calendario del mese (pagina Angoletto) */
+:root {
+  --canale-airbnb: #ff6b8b;
+  --canale-booking: #5b8def;
+  --canale-diretto: var(--menta);
+  --canale-altro: var(--ambra);
+  --canale-libero: transparent;
+}
+.canale-airbnb { background: var(--canale-airbnb); }
+.canale-booking { background: var(--canale-booking); }
+.canale-diretto { background: var(--canale-diretto); }
+.canale-altro { background: var(--canale-altro); }
+.calendario .scheda-testa h2 { text-transform: capitalize; }
+.cal-freccia {
+  min-width: 44px; min-height: 36px; border-radius: 12px; border: 1px solid var(--bordo);
+  background: var(--vetro); color: var(--testo); font-size: 20px; line-height: 1;
+}
+.cal-griglia { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-intesta { text-align: center; font-size: 11px; color: var(--tenue); padding-bottom: 2px; }
+.cal-giorno {
+  aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+  border-radius: 10px; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--tenue);
+  border: 1px solid var(--riga); padding: 0; font-family: inherit;
+  /* metà sinistra = mattina (chi parte), metà destra = sera (chi arriva o resta) */
+  background: linear-gradient(90deg, var(--mattina, transparent) 50%, var(--sera, transparent) 50%);
+}
+.cal-giorno.pieno { color: var(--sfondo); font-weight: 700; border-color: transparent; }
+.cal-giorno.mezzo { color: var(--testo); font-weight: 700; text-shadow: 0 0 3px rgba(0, 0, 0, .8); }
+.cal-giorno.oggi { outline: 2px solid var(--testo); outline-offset: 1px; }
+button.cal-giorno { cursor: pointer; }
+.cal-riepilogo { margin-top: 10px; font-size: 14px; }
+.cal-canali { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--tenue); margin-top: 4px; }
+.cal-canali span { display: inline-flex; align-items: center; gap: 6px; }
+.pallino { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.cal-scelto { margin-top: 6px; border-top: 1px solid var(--riga); }
