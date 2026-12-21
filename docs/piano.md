@@ -132,6 +132,16 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 
 ### Compito 8: Sezione Angoletto (deciso 20/12/2026, da progettare)
 **Decisione:** la web app di sola lettura dell'Angoletto (casa vacanze, script del foglio "Angoletto", codice in `~/claude-locale/angoletto`) diventa una sezione dentro questa app, non un sito a parte. Motivo: un secondo sito GitHub Pages sull'account `matteocris` condividerebbe la memoria del browser dove sta il token di BudJet (vedi Compito 4, Sicurezza); così resta una sola app da installare.
-- [ ] Brainstorming con Matteo: cosa mostrare (oggi l'app Angoletto mostra il cruscotto: incassato, speso e risultato per mese e anno; prenotazioni, pulizie e lavanderia?), dove si apre (scheda in alto o pagina da Situazione) e da dove arrivano i dati (API di BudJet che legge il foglio Angoletto, come già fa per "Casa vacanze da Angoletto", oppure piccola API nello script dell'Angoletto).
-- [ ] Progetto e piano del compito; poi test, revisione separata, prova sulla copia "Angoletto – COPIA DI PROVA (app BudJet)", commit e push.
+- [x] Brainstorming con Matteo (21/12/2026).
+- [x] Progetto e piano del compito (sotto).
+- [ ] Script Angoletto: `foglio_()` accetta un foglio scelto; nuova funzione pubblica `cruscottoPerBudjet(idFoglio, anno)` = `app_cruscotto(anno)` letto da quel foglio. Invio con `aggiorna.sh`, versione fissa della libreria (`clasp create-version`), commit nel repository angoletto.
+- [ ] API BudJet: libreria `Angoletto` (versione fissa, non HEAD) nel manifest; azione `angoletto` (GET/POST con token, `anno` facoltativo) che chiama `Angoletto.cruscottoPerBudjet(ANGOLETTO_ID, anno)`. Test con libreria finta. Prova sulla copia (progetto di prova, Angoletto di prova).
+- [ ] App: `store.angoletto(anno)` con copia locale per anno (si apre subito, anche senza rete, poi si aggiorna); pagina `#angoletto` (`app/angoletto.js`: dati puri + disegno) aperta toccando l'anello; test.
+- [ ] Revisione separata, commit e push; poi foglio vero (con l'ok di Matteo) e verifica su iPhone.
+
+**Progetto (deciso con Matteo il 21/12/2026):**
+- Contenuto: lo stesso dell'app vecchia, solo lettura. Questo mese; Anno (con scelta dell'anno); Mese per mese (incassato, speso, risultato; mesi futuri attenuati); Da sempre; Pulizie e lavanderia (pagate fino a, da pagare, righe di lavanderia aperte); In arrivo (non ancora contati) con totale; ora dell'ultimo aggiornamento da Lodgify, con avviso se non riuscito; la nota su cosa vogliono dire Incassato e Speso. Grafica "Notte".
+- Si apre toccando l'anello della Home; si torna con il gesto indietro o con "Oggi". Le spese della casa vacanze si registrano già dal pannello (Casa vacanze): nessuna scrittura da questa pagina.
+- Dati: i calcoli restano nello script dell'Angoletto (nessun doppione di logica). BudJet lo usa come libreria a versione fissa: un solo codice di collegamento sull'iPhone; un errore nello script dell'Angoletto non può rompere BudJet finché non si aggiorna la versione. La Home non rallenta: i dati dell'Angoletto si chiedono solo aprendo la pagina.
+- Perché non una web app dell'Angoletto chiamata da BudJet: l'app vecchia è pubblicata "solo io"; aprirla a tutti renderebbe pubblico anche il suo cruscotto, e chiamarla da BudJet richiederebbe a BudJet l'accesso a tutto Drive.
 - [ ] Dopo una settimana di uso: spegnere il deployment della web app vecchia dell'Angoletto (`src/App.js` + `src/Mobile.html` nel progetto angoletto), solo con l'ok di Matteo.
