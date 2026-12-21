@@ -17,4 +17,13 @@ for (const f of file) {
   const dopo = prima.replace(indirizzo, `$1?v=${versione}`);
   if (dopo !== prima) fs.writeFileSync(p, dopo);
 }
+// Service worker: versione nuova e elenco completo dei file da tenere sul telefono
+const moduli = fs.readdirSync(path.join(radice, 'app')).filter((f) => f.endsWith('.js')).sort();
+const icone = fs.readdirSync(path.join(radice, 'icone')).filter((f) => f.endsWith('.png')).sort();
+const elenco = ["'./'", `'style.css?v=${versione}'`, ...moduli.map((f) => `'app/${f}?v=${versione}'`),
+  "'manifest.webmanifest'", ...icone.map((f) => `'icone/${f}'`)];
+const sw = path.join(radice, 'sw.js');
+fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8')
+  .replace(/const VERSIONE = '\w*';/, `const VERSIONE = '${versione}';`)
+  .replace(/const FILE = \[[\s\S]*?\];/, `const FILE = [\n${elenco.map((x) => `  ${x},`).join('\n')}\n];`));
 console.log(`versione ${versione}`);

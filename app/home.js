@@ -2,11 +2,11 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612201644';
-import { creaStore } from './store.js?v=202612201644';
-import { el } from './dom.js?v=202612201644';
-import { apriPannello } from './pannello.js?v=202612201644';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612201644';
+import { formatEuro } from './logic.js?v=202612211049';
+import { creaStore } from './store.js?v=202612211049';
+import { el } from './dom.js?v=202612211049';
+import { apriPannello } from './pannello.js?v=202612211049';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211049';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -213,8 +213,41 @@ function ricollega() {
   schermataCollegamento();
 }
 
+// Service worker (sw.js): tiene i file dell'app sul telefono. Quando ne arriva una versione nuova
+// la pagina si ricarica da sola, ma mai con un pannello aperto: in quel caso aspetta che l'app
+// vada in sottofondo. I movimenti in coda sono in localStorage e non si perdono.
+export function installaAggiornamenti(nav = globalThis.navigator, doc = globalThis.document, ricarica = () => location.reload()) {
+  if (!nav || !nav.serviceWorker) return;
+  const avevaVersione = !!nav.serviceWorker.controller; // alla prima installazione non serve ricaricare
+  let fatto = false;
+  const prova = () => {
+    if (fatto) return;
+    if (doc.visibilityState === 'visible' && doc.querySelector('[aria-modal="true"]')) return;
+    fatto = true;
+    ricarica();
+  };
+  nav.serviceWorker.addEventListener('controllerchange', () => {
+    if (!avevaVersione) return;
+    prova();
+    if (!fatto) doc.addEventListener('visibilitychange', prova);
+  });
+  // Senza ./ né ?v (strumenti/versione.mjs non lo tocca): l'indirizzo del service worker non deve
+  // mai cambiare, altrimenti la pagina vecchia in memoria registrerebbe sempre quello vecchio.
+  nav.serviceWorker.register('sw.js').then((reg) => {
+    // Sull'iPhone l'app torna dallo sfondo senza ricaricare la pagina: si controlla qui se c'è una
+    // versione nuova, al massimo una volta all'ora.
+    let ultimo = Date.now();
+    doc.addEventListener('visibilitychange', () => {
+      if (doc.visibilityState !== 'visible' || Date.now() - ultimo < 3600e3) return;
+      ultimo = Date.now();
+      reg.update().catch(() => {});
+    });
+  }).catch(() => {});
+}
+
 export function avvia() {
   const t0 = performance.now();
+  installaAggiornamenti();
   const extra = { senzaRete: !navigator.onLine, erroreLettura: null };
   let vista = null;
   const avvisiVisti = new Set();

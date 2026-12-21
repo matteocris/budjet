@@ -123,7 +123,7 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 
 ### Compito 7: Installazione
 **File:** `manifest.webmanifest`, `sw.js`, icone.
-- [ ] Service worker che tiene in cache l'app; pubblicazione su GitHub Pages.
+- [x] Service worker che tiene in cache l'app; pubblicazione su GitHub Pages. (21/12/2026: `sw.js` tiene sul telefono pagina, stile, moduli, manifest e icone; le chiamate al foglio non passano dal service worker. `node strumenti/versione.mjs` aggiorna anche versione ed elenco file di `sw.js`; icone disegnate da `node strumenti/icone.mjs`. Versione nuova: installata solo se GitHub dà già la pagina nuova, poi la pagina si ricarica da sola, ma mai con un pannello aperto; controllo anche al ritorno dallo sfondo, al massimo una volta all'ora. Provato in Chrome: installazione, apertura senza rete, cambio di versione. Revisione separata fatta, correzioni applicate. 168 test verdi.)
 - [ ] Su iPhone: Safari > Condividi > Aggiungi a Home; si apre a tutto schermo, senza banner, anche senza rete.
 - [ ] Una settimana in parallelo con la web app vecchia; poi la vecchia si spegne.
 - [ ] Avvisare Matteo di aggiornare in chat la memoria del Progetto Finanza e la Mappa delle aree.
