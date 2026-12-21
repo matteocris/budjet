@@ -2,12 +2,12 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612211238';
-import { creaStore, ErroreRete } from './store.js?v=202612211238';
-import { el } from './dom.js?v=202612211238';
-import { apriPannello } from './pannello.js?v=202612211238';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211238';
-import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612211238';
+import { formatEuro } from './logic.js?v=202612211536';
+import { creaStore, ErroreRete } from './store.js?v=202612211536';
+import { el } from './dom.js?v=202612211536';
+import { apriPannello } from './pannello.js?v=202612211536';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211536';
+import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612211536';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];

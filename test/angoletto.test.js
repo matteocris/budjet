@@ -184,3 +184,12 @@ test('calendario: cambio d\'ora, primo giorno del mese, date anomale', () => {
   datiCalendario([{ dal: '0001-01-01', al: '2027-01-01', canale: 'X' }], '2026-12');
   assert.ok(Date.now() - inizio < 500);
 });
+
+test('canali: nomi come li scrive Lodgify', async () => {
+  const { chiaveCanale } = await import('../app/angoletto.js');
+  assert.equal(chiaveCanale('Booking.com'), 'booking');
+  assert.equal(chiaveCanale(' airbnb '), 'airbnb');
+  assert.equal(chiaveCanale('Diretto'), 'diretto');
+  assert.equal(chiaveCanale('Vrbo'), 'altro');
+  assert.equal(chiaveCanale(null), 'altro');
+});

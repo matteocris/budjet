@@ -3,9 +3,9 @@
 // della casa vacanze si registrano dal pannello (Casa vacanze).
 // datiAngoletto è pura (si prova con node --test); disegnaAngoletto scrive nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211238';
-import { el } from './dom.js?v=202612211238';
-import { scheda, riga } from './pagine.js?v=202612211238';
+import { formatEuro } from './logic.js?v=202612211536';
+import { el } from './dom.js?v=202612211536';
+import { scheda, riga } from './pagine.js?v=202612211536';
 
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const euro = (x) => (num(x) === null ? '—' : formatEuro(x).replace(/^-/, '−'));
@@ -30,8 +30,12 @@ function tre(t) {
 // ---------- calendario del mese ----------
 
 const NOMI_MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
-const CANALI_NOTI = ['Airbnb', 'Booking', 'Diretto'];
-const chiaveCanale = (c) => (CANALI_NOTI.includes(c) ? c.toLowerCase() : 'altro');
+// Il foglio scrive i canali come li manda Lodgify ("Booking.com", "Airbnb"…): conta l'inizio del nome.
+const CANALI_NOTI = ['airbnb', 'booking', 'diretto'];
+export const chiaveCanale = (c) => {
+  const n = String(c || '').trim().toLowerCase();
+  return CANALI_NOTI.find((k) => n.startsWith(k)) || 'altro';
+};
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const daIso = (s) => { const [a, m, g] = String(s).split('-').map(Number); return new Date(a, m - 1, g); };
 const breve = (s) => { const d = daIso(s); return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
@@ -160,7 +164,11 @@ export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {},
   const treBlocchi = (t) => el('div', { class: 'tre' }, t.map((x) =>
     el('div', {}, el('small', {}, x.nome), el('b', { class: x.tono }, x.valore))));
 
-  const scelta = el('select', { class: 'scegli-anno', 'aria-label': 'Anno', onchange: (e) => scegliAnno(Number(e.target.value)) },
+  const scelta = el('select', { class: 'scegli-anno', 'aria-label': 'Anno', onchange: (e) => {
+    // Su iPhone il selettore resta attivo dopo la scelta e la pagina non si ridisegna finché lo si lascia: lo si lascia subito.
+    e.target.blur();
+    scegliAnno(Number(e.target.value));
+  } },
     d.anni.map((a) => el('option', { value: String(a), ...(a === d.anno ? { selected: true } : {}) }, String(a))));
 
   const parti = [

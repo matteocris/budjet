@@ -3,8 +3,8 @@
 // Le funzioni pure (datiSituazione, datiAnno) si provano con node --test; disegnaSituazione e
 // disegnaAnno scrivono nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211238';
-import { el } from './dom.js?v=202612211238';
+import { formatEuro } from './logic.js?v=202612211536';
+import { el } from './dom.js?v=202612211536';
 
 const PRIME = 5;
 let altreAperte = false; // "Altre" resta aperta anche quando arrivano dati nuovi
