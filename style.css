@@ -632,3 +632,30 @@ main[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .anello .arco, .avviso, .pannello, .velo { transition: none; }
 }
+
+/* ---------- pagina Angoletto (Compito 8) ---------- */
+
+.anello { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.anello:active { transform: scale(.98); }
+.anello:focus-visible { outline: 2px solid var(--menta); outline-offset: 6px; border-radius: 50%; }
+.tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 4px 0 6px; }
+.tre > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tre small { font-size: 12px; color: var(--tenue); }
+.tre b { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tre b.bene { color: var(--menta); }
+.tre b.male { color: var(--rosso); }
+.scheda-testa { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.scheda-testa h2 { margin: 0 !important; }
+.scegli-anno {
+  appearance: none; -webkit-appearance: none;
+  background: var(--vetro); color: var(--testo); border: 1px solid var(--bordo); border-radius: 12px;
+  font: inherit; font-size: 14px; padding: 6px 28px 6px 12px; min-height: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--tenue) 50%), linear-gradient(135deg, var(--tenue) 50%, transparent 50%);
+  background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.riga-t.futuro { color: var(--tenue); opacity: .6; }
+.tabella.mesi .riga-t .male { color: var(--rosso); }
+.voce.da-pagare .voce-valore { color: var(--ambra); }
+.voce.secondaria .voce-nome, .voce.secondaria .voce-valore { font-size: 13px; color: var(--tenue); font-weight: 400; }
+.ang-avviso { background: rgba(255, 200, 87, .12); border: 1px solid rgba(255, 200, 87, .35); color: var(--ambra); border-radius: 14px; padding: 10px 14px; font-size: 14px; }
+.ang-nota { padding: 0 4px 8px; }

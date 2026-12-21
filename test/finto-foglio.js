@@ -93,7 +93,8 @@ export class FintoSS {
 
 // Carica Api.gs in un contesto isolato con i servizi Apps Script finti.
 // guastoProprieta(k): se restituisce true, setProperty(k) lancia un errore (quota piena, servizio giù).
-export function caricaApi({ ss, angoletto = {}, proprieta = {}, lockLibero = true, guastoProprieta = () => false }) {
+// libreria: finta libreria Angoletto (cruscottoPerBudjet) per l'azione 'angoletto'.
+export function caricaApi({ ss, angoletto = {}, proprieta = {}, lockLibero = true, guastoProprieta = () => false, libreria = null }) {
   const props = { ...proprieta };
   const pad = (n) => String(n).padStart(2, '0');
   const contesto = {
@@ -128,6 +129,7 @@ export function caricaApi({ ss, angoletto = {}, proprieta = {}, lockLibero = tru
       },
     },
     Logger: { log: () => {} },
+    Angoletto: libreria || { cruscottoPerBudjet: () => { throw new Error('libreria Angoletto non caricata'); } },
     Date, // stesse date del test, così "instanceof Date" funziona dentro Api.gs
   };
   vm.createContext(contesto);

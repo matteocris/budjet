@@ -3,8 +3,8 @@
 // Le funzioni pure (datiSituazione, datiAnno) si provano con node --test; disegnaSituazione e
 // disegnaAnno scrivono nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211133';
-import { el } from './dom.js?v=202612211133';
+import { formatEuro } from './logic.js?v=202612211214';
+import { el } from './dom.js?v=202612211214';
 
 const PRIME = 5;
 let altreAperte = false; // "Altre" resta aperta anche quando arrivano dati nuovi
@@ -163,11 +163,11 @@ export function datiAnno(stato, scelto = null) {
 
 // ---------- pagina ----------
 
-function scheda(titolo, ...figli) {
+export function scheda(titolo, ...figli) {
   return el('section', { class: 'scheda' }, el('h2', {}, titolo), ...figli);
 }
 
-function riga(voce, valore, { nota = '', classe = '' } = {}) {
+export function riga(voce, valore, { nota = "", classe = "" } = {}) {
   return el('div', { class: `voce ${classe}`.trim() },
     el('span', { class: 'voce-nome' }, voce, nota ? el('small', {}, nota) : null),
     el('b', { class: 'voce-valore' }, valore));

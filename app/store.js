@@ -15,6 +15,7 @@ const CHIAVE_STATO = 'budjet.stato';
 const CHIAVE_CODA = 'budjet.coda';
 const CHIAVE_SCARTATI = 'budjet.scartati';
 const CHIAVE_CODA_ROTTA = 'budjet.coda.illeggibile';
+const CHIAVE_ANGOLETTO = 'budjet.angoletto'; // pagina Angoletto: ultima lettura per anno
 const MAX_SCARTATI = 20;
 const MAX_RISPOSTE_STRANE = 8; // risposte illeggibili di fila per la stessa operazione prima di scartarla
 const ATTESE = [5000, 15000, 60000, 300000]; // tra un tentativo e l'altro, senza rete
@@ -414,6 +415,28 @@ export function creaStore({
     emetti('coda', { inAttesa: coda.length, prossimoTentativoMs: ms, errore });
   }
 
+  // ---------- pagina Angoletto (sola lettura) ----------
+
+  // anno null = anno in corso. La copia sul telefono fa aprire la pagina subito, anche senza rete.
+  function angolettoInMemoria(anno = null) {
+    const tutti = leggi(CHIAVE_ANGOLETTO, {});
+    return (tutti && tutti[anno || 'corrente']) || null;
+  }
+
+  async function angoletto(anno = null) {
+    const r = await chiama(anno ? { azione: 'angoletto', anno } : { azione: 'angoletto' });
+    if (!r || r.ok !== true) throw new Error((r && r.errore) || 'risposta non valida');
+    delete r.ok;
+    r.letto = Date.now();
+    const tutti = leggi(CHIAVE_ANGOLETTO, {}) || {};
+    tutti[anno || 'corrente'] = r;
+    // Al massimo l'anno in corso e altri 3: la memoria del telefono non si riempie.
+    const vecchi = Object.keys(tutti).filter((k) => k !== 'corrente').sort((a, b) => tutti[b].letto - tutti[a].letto).slice(3);
+    vecchi.forEach((k) => { delete tutti[k]; });
+    scrivi(CHIAVE_ANGOLETTO, tutti);
+    return r;
+  }
+
   // Da chiamare quando torna la rete o l'app torna in primo piano.
   function riprova() {
     tentativi = 0;
@@ -429,5 +452,7 @@ export function creaStore({
     stato: vista,
     coda: () => coda.map((op) => ({ ...op })),
     scartati: () => leggi(CHIAVE_SCARTATI, []),
+    angoletto,
+    angolettoInMemoria,
   };
 }

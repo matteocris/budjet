@@ -14,13 +14,14 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone/icona-180.png">
 <link rel="icon" type="image/png" href="icone/icona-192.png">
-<link rel="stylesheet" href="style.css?v=202612211133">
-<link rel="modulepreload" href="app/home.js?v=202612211133">
-<link rel="modulepreload" href="app/store.js?v=202612211133">
-<link rel="modulepreload" href="app/logic.js?v=202612211133">
-<link rel="modulepreload" href="app/pannello.js?v=202612211133">
-<link rel="modulepreload" href="app/dom.js?v=202612211133">
-<link rel="modulepreload" href="app/pagine.js?v=202612211133">
+<link rel="stylesheet" href="style.css?v=202612211214">
+<link rel="modulepreload" href="app/home.js?v=202612211214">
+<link rel="modulepreload" href="app/store.js?v=202612211214">
+<link rel="modulepreload" href="app/logic.js?v=202612211214">
+<link rel="modulepreload" href="app/pannello.js?v=202612211214">
+<link rel="modulepreload" href="app/dom.js?v=202612211214">
+<link rel="modulepreload" href="app/pagine.js?v=202612211214">
+<link rel="modulepreload" href="app/angoletto.js?v=202612211214">
 </head>
 <body>
 <main id="home" class="vuota">
@@ -29,7 +30,7 @@
     <span id="giorni"></span>
   </header>
 
-  <section id="anello" class="anello" data-tono="neutro" aria-label="Residuo del ciclo">
+  <section id="anello" class="anello" data-tono="neutro" role="link" tabindex="0" aria-label="Residuo del ciclo. Tocca per la casa vacanze (Angoletto)">
     <svg viewBox="0 0 200 200" aria-hidden="true">
       <circle class="traccia" cx="100" cy="100" r="88"/>
       <circle class="arco" cx="100" cy="100" r="88" pathLength="100"/>
@@ -55,6 +56,7 @@
 <!-- id diversi dall'indirizzo (#situazione, #anno): così il browser non salta alla sezione -->
 <main id="pagina-situazione" class="pagina" hidden></main>
 <main id="pagina-anno" class="pagina" hidden></main>
+<main id="pagina-angoletto" class="pagina" hidden></main>
 
 <nav class="dock" aria-label="Pagine">
   <a href="#" data-pagina="home" aria-current="page">
@@ -76,7 +78,7 @@
 <div id="avvisi" class="avvisi" aria-live="polite"></div>
 
 <script type="module">
-  import { avvia } from './app/home.js?v=202612211133';
+  import { avvia } from './app/home.js?v=202612211214';
   avvia();
 </script>
 </body>

@@ -2,11 +2,12 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612211133';
-import { creaStore } from './store.js?v=202612211133';
-import { el } from './dom.js?v=202612211133';
-import { apriPannello } from './pannello.js?v=202612211133';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211133';
+import { formatEuro } from './logic.js?v=202612211214';
+import { creaStore, ErroreRete } from './store.js?v=202612211214';
+import { el } from './dom.js?v=202612211214';
+import { apriPannello } from './pannello.js?v=202612211214';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211214';
+import { datiAngoletto, disegnaAngoletto } from './angoletto.js?v=202612211214';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -166,6 +167,8 @@ function disegna(d, extra) {
   $('ciclo').textContent = d.ciclo + (d.cicloScelto ? ' (scelto in Dashboard)' : '');
   $('giorni').textContent = d.giorni;
   $('residuo').textContent = d.residuo;
+  // L'anello è un collegamento: VoiceOver legge l'etichetta, quindi deve contenere anche il residuo.
+  $('anello').setAttribute('aria-label', `Residuo del ciclo ${d.residuo}. Tocca per la casa vacanze (Angoletto)`);
   $('residuo').classList.toggle('lungo', d.residuoLungo);
   $('algiorno').textContent = d.alGiorno;
 
@@ -251,9 +254,13 @@ export function avvia() {
   const extra = { senzaRete: !navigator.onLine, erroreLettura: null };
   let vista = null;
   const avvisiVisti = new Set();
-  // Pagine: Oggi (Home), Situazione, Anno. L'indirizzo (#situazione, #anno) permette di tornare indietro col gesto.
+  // Pagine: Oggi (Home), Situazione, Anno e Angoletto (si apre toccando l'anello).
+  // L'indirizzo (#situazione, #anno, #angoletto) permette di tornare indietro col gesto.
   let cicloScelto = null; // ciclo toccato nella pagina Anno
-  const pagina = () => (location.hash === '#situazione' ? 'situazione' : location.hash === '#anno' ? 'anno' : 'home');
+  const PAGINE = { '#situazione': 'situazione', '#anno': 'anno', '#angoletto': 'angoletto' };
+  const pagina = () => PAGINE[location.hash] || 'home';
+  // Angoletto: anno scelto (null = in corso), stato della lettura, lettura dal foglio (dopo il collegamento)
+  const ang = { anno: null, stato: '', numero: 0, ultima: 0, leggi: null, inMemoria: () => null };
   const ridisegna = () => {
     disegna(datiHome(vista, new Date()), extra);
     const p = pagina();
@@ -264,18 +271,59 @@ export function avvia() {
       const b = document.querySelector('#pagina-anno .colonna.scelta'); // il fuoco resta sul ciclo toccato (VoiceOver)
       if (b) b.focus({ preventScroll: true });
     });
+    // Selettore dell'anno aperto: non lo si rifà sotto il dito (iOS lo chiuderebbe).
+    const sceltaAperta = document.activeElement && document.activeElement.classList.contains('scegli-anno');
+    if (p === 'angoletto' && !sceltaAperta) disegnaAngoletto(document.getElementById('pagina-angoletto'), datiAngoletto(ang.inMemoria(ang.anno)), {
+      stato: ang.stato,
+      scegliAnno: (a) => {
+        const corrente = ang.inMemoria(null);
+        ang.anno = corrente && corrente.anno === a ? null : a;
+        caricaAngoletto(true);
+      },
+    });
+  };
+  // Legge il cruscotto dell'Angoletto (lento: ~8 s). Intanto la pagina mostra l'ultima copia sul telefono.
+  const caricaAngoletto = (subito = false) => {
+    if (!ang.leggi) return;
+    if (!subito && Date.now() - ang.ultima < 60000) return; // appena letto: niente doppioni
+    ang.ultima = Date.now();
+    const numero = ++ang.numero;
+    const anno = ang.anno;
+    ang.stato = 'aggiorno…';
+    ridisegna();
+    ang.leggi(anno).then(() => {
+      if (numero !== ang.numero) return; // è partita una lettura più nuova
+      ang.stato = '';
+      ridisegna();
+    }).catch((e) => {
+      if (numero !== ang.numero) return;
+      ang.ultima = 0; // si riprova alla prossima apertura
+      const copia = ang.inMemoria(anno);
+      const ora = copia ? new Date(copia.letto).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+      const rete = e instanceof ErroreRete;
+      // Anno mai letto e lettura fallita: si torna all'anno in corso, così il selettore resta disponibile.
+      if (!copia && anno !== null) ang.anno = null;
+      ang.stato = rete ? (copia ? `senza rete · dati del ${ora}` : 'senza rete') : `errore: ${e.message}`;
+      ridisegna();
+    });
   };
   const mostraPagina = () => {
     if (pannello) pannello.chiudi(); // gesto "indietro" col pannello aperto: si chiude il pannello
     const p = pagina();
-    for (const [nome, id] of [['home', 'home'], ['situazione', 'pagina-situazione'], ['anno', 'pagina-anno']]) document.getElementById(id).hidden = nome !== p;
+    for (const [nome, id] of [['home', 'home'], ['situazione', 'pagina-situazione'], ['anno', 'pagina-anno'], ['angoletto', 'pagina-angoletto']]) document.getElementById(id).hidden = nome !== p;
     document.querySelectorAll('.dock a').forEach((a) => {
       if (a.dataset.pagina === p) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     ridisegna();
     window.scrollTo(0, 0);
+    if (p === 'angoletto') caricaAngoletto();
   };
   window.addEventListener('hashchange', mostraPagina);
+  // Tocco sull'anello della Home: pagina Angoletto
+  const anello = document.getElementById('anello');
+  const apriAngoletto = () => { if (ang.leggi) location.hash = '#angoletto'; }; // solo dopo il collegamento
+  anello.addEventListener('click', apriAngoletto);
+  anello.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apriAngoletto(); } });
 
   const config = leggiConfig();
   if (!config || !config.url || !config.token) {
@@ -286,6 +334,8 @@ export function avvia() {
   }
 
   const store = creaStore({ url: config.url, token: config.token, storage: localStorage, ascolta: window, inLinea: () => navigator.onLine });
+  ang.leggi = (anno) => store.angoletto(anno);
+  ang.inMemoria = (anno) => store.angolettoInMemoria(anno);
   let pannello = null; // pannello aperto, se c'è
   store.on('aggiornato', (v) => { vista = v; extra.erroreLettura = null; extra.senzaRete = !navigator.onLine; ridisegna(); if (pannello) pannello.aggiorna(); });
   store.on('errore', (e) => {
@@ -319,6 +369,7 @@ export function avvia() {
     ultimaRilettura = Date.now();
     store.riprova();
     store.aggiorna().catch(() => {});
+    if (pagina() === 'angoletto') caricaAngoletto();
   };
   document.addEventListener('visibilitychange', torna);
   window.addEventListener('pageshow', (e) => { if (e.persisted) torna(); });

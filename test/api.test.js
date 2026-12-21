@@ -566,3 +566,36 @@ test('dopo una serie di operazioni il foglio è pulito', () => {
     movimento: { data: '2026-12-21', tipo: 'Entrata', conto: 'Principale', categoria: 'Rimborsi', sottocategoria: 'Credem', importo: 120 } });
   controllaFoglio();
 });
+
+// ---------- Pagina Angoletto (azione 'angoletto', libreria dello script dell'Angoletto) ----------
+
+test('angoletto: dati della libreria dal foglio ANGOLETTO_ID, anno passato solo se valido', () => {
+  const chiamate = [];
+  const libreria = { cruscottoPerBudjet: (id, anno) => { chiamate.push([id, anno]); return { anno: anno || 2026, anni: [2025, 2026], meseCorrente: { nome: 'dicembre 2026', t: { inc: 1, spe: 2, ris: -1 } } }; } };
+  const { api } = ambiente({ libreria });
+  const r = api.post({ token: TOKEN, azione: 'angoletto' });
+  assert.equal(r.ok, true);
+  assert.equal(r.meseCorrente.nome, 'dicembre 2026');
+  assert.equal(api.post({ token: TOKEN, azione: 'angoletto', anno: 2025 }).anno, 2025);
+  api.get({ token: TOKEN, azione: 'angoletto', anno: '2025; x' });
+  assert.deepEqual(chiamate, [[ANG, null], [ANG, 2025], [ANG, null]]);
+});
+
+test('angoletto: token errato, nessuna chiamata; errore della libreria restituito all\'app', () => {
+  let chiamata = false;
+  const { api } = ambiente({ libreria: { cruscottoPerBudjet: () => { chiamata = true; throw new Error('foglio non trovato'); } } });
+  assert.deepEqual(api.post({ token: 'sbagliato', azione: 'angoletto' }), { ok: false, errore: 'non autorizzato' });
+  assert.equal(chiamata, false);
+  assert.deepEqual(api.post({ token: TOKEN, azione: 'angoletto' }), { ok: false, errore: 'foglio non trovato' });
+});
+
+test('angoletto: ANGOLETTO_ID mancante o anno fuori misura', () => {
+  const chiamate = [];
+  const libreria = { cruscottoPerBudjet: (id, anno) => { chiamate.push(anno); return {}; } };
+  const senza = caricaApi({ ss: new FintoSS([movimenti(), categorie(), dashboard()]), proprieta: { TOKEN }, libreria });
+  assert.deepEqual(senza.post({ token: TOKEN, azione: 'angoletto' }), { ok: false, errore: 'ANGOLETTO_ID mancante nelle proprietà dello script' });
+  const { api } = ambiente({ libreria });
+  api.post({ token: TOKEN, azione: 'angoletto', anno: '0000' });
+  api.post({ token: TOKEN, azione: 'angoletto', anno: 2027 });
+  assert.deepEqual(chiamate, [null, 2027]);
+});

@@ -59,6 +59,7 @@ function gestisciGet_(p) {
   if (!tokenValido_(p.token)) return { ok: false, errore: 'non autorizzato' };
   try {
     if (p.azione === 'stato') return leggiStato_(SpreadsheetApp.getActive());
+    if (p.azione === 'angoletto') return cruscottoAngoletto_(p.anno);
     return { ok: false, errore: 'azione sconosciuta' };
   } catch (err) {
     return { ok: false, errore: String(err && err.message || err) };
@@ -75,6 +76,7 @@ function gestisciPost_(c) {
   if (!tokenValido_(c.token)) return { ok: false, errore: 'non autorizzato' };
   // Lettura anche via POST: il token resta nel corpo della richiesta e non compare nell'indirizzo.
   if (c.azione === 'stato') return gestisciGet_({ token: c.token, azione: 'stato' });
+  if (c.azione === 'angoletto') return gestisciGet_({ token: c.token, azione: 'angoletto', anno: c.anno });
   if (['aggiungi', 'modifica', 'elimina'].indexOf(c.azione) < 0) return { ok: false, errore: 'azione sconosciuta' };
   if (typeof c.idCliente !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(c.idCliente)) {
     return { ok: false, errore: 'idCliente mancante o non valido' };
@@ -724,6 +726,21 @@ function arrotonda_(n) {
 
 
 /* ============================== MANUTENZIONE ============================== */
+
+/* ============================== ANGOLETTO (pagina dell'app) ============================== */
+
+/**
+ * Cruscotto della casa vacanze, calcolato dallo script dell'Angoletto (libreria "Angoletto",
+ * versione fissa nel manifest): stessi numeri della sua app, nessun calcolo rifatto qui. Sola lettura.
+ */
+function cruscottoAngoletto_(anno) {
+  const id = PropertiesService.getScriptProperties().getProperty('ANGOLETTO_ID');
+  if (!id) throw new Error('ANGOLETTO_ID mancante nelle proprietà dello script');
+  const n = /^\d{4}$/.test(String(anno || '')) ? Number(anno) : null;
+  const a = n !== null && n >= 2000 && n <= 2100 ? n : null;
+  const d = Angoletto.cruscottoPerBudjet(id, a);
+  return Object.assign({ ok: true }, JSON.parse(JSON.stringify(d)));
+}
 
 /**
  * Da eseguire una volta dall'editor (▶ Esegui) dopo la prima installazione: fa comparire la richiesta

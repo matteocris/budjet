@@ -1,6 +1,15 @@
 {
   "timeZone": "Europe/Rome",
-  "dependencies": {},
+  "dependencies": {
+    "libraries": [
+      {
+        "userSymbol": "Angoletto",
+        "libraryId": "1sJgE9zIs4rbhN_5pobkOjQ2BZqJGSL-fEiWKWMWa8wEgHUo7kvcJmbix",
+        "version": "13",
+        "developmentMode": false
+      }
+    ]
+  },
   "exceptionLogging": "STACKDRIVER",
   "runtimeVersion": "V8",
   "oauthScopes": [
