@@ -689,7 +689,8 @@ main[hidden] { display: none; }
 .cal-giorno.pieno { color: var(--sfondo); font-weight: 700; border-color: transparent; }
 .cal-giorno.mezzo { color: var(--testo); font-weight: 700; text-shadow: 0 0 3px rgba(0, 0, 0, .8); }
 .cal-giorno.oggi { outline: 2px solid var(--testo); outline-offset: 1px; }
-button.cal-giorno { cursor: pointer; }
+button.cal-giorno { cursor: pointer; -webkit-appearance: none; appearance: none; font: inherit; font-size: 14px; }
+.cal-giorno[aria-pressed="true"] { outline: 2px solid var(--testo); outline-offset: 1px; }
 .cal-riepilogo { margin-top: 10px; font-size: 14px; }
 .cal-canali { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--tenue); margin-top: 4px; }
 .cal-canali span { display: inline-flex; align-items: center; gap: 6px; }

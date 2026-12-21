@@ -3,9 +3,9 @@
 // della casa vacanze si registrano dal pannello (Casa vacanze).
 // datiAngoletto è pura (si prova con node --test); disegnaAngoletto scrive nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211230';
-import { el } from './dom.js?v=202612211230';
-import { scheda, riga } from './pagine.js?v=202612211230';
+import { formatEuro } from './logic.js?v=202612211238';
+import { el } from './dom.js?v=202612211238';
+import { scheda, riga } from './pagine.js?v=202612211238';
 
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const euro = (x) => (num(x) === null ? '—' : formatEuro(x).replace(/^-/, '−'));
@@ -44,7 +44,10 @@ export function datiCalendario(soggiorni, mese, oggi = new Date()) {
   const notte = new Map(); // 'AAAA-MM-GG' → indice del soggiorno che dorme quella notte
   (soggiorni || []).forEach((s, i) => {
     if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s.dal) || !/^\d{4}-\d{2}-\d{2}$/.test(s.al)) return;
-    for (let d = daIso(s.dal); iso(d) < s.al; d.setDate(d.getDate() + 1)) notte.set(iso(d), i);
+    // Al massimo 400 notti per soggiorno: una data sbagliata non blocca il telefono.
+    // Due soggiorni sulla stessa notte (non dovrebbe capitare): vale l'ultimo dell'elenco.
+    let n = 0;
+    for (let d = daIso(s.dal); iso(d) < s.al && n < 400; d.setDate(d.getDate() + 1), n++) notte.set(iso(d), i);
   });
   const perCanale = new Map();
   let prenotate = 0;
@@ -64,6 +67,8 @@ export function datiCalendario(soggiorni, mese, oggi = new Date()) {
       data: iso(d),
       mattina: mattina === null ? null : chiaveCanale(soggiorni[mattina].canale),
       sera: sera === null ? null : chiaveCanale(soggiorni[sera].canale),
+      nomeMattina: mattina === null ? '' : soggiorni[mattina].canale,
+      nomeSera: sera === null ? '' : soggiorni[sera].canale,
       soggiorno: sera !== null ? sera : mattina, // tocco: il soggiorno della sera, altrimenti quello che parte
       oggi: iso(d) === iso(oggi),
     });
@@ -92,7 +97,11 @@ export function dettaglioSoggiorno(s) {
   return { periodo: `${breve(s.dal)} → ${breve(s.al)}`, nota: [s.canale, notti].filter(Boolean).join(' · '), netto: euro(s.netto) };
 }
 
-// scelta: { anno, mese ('AAAA-MM'), soggiorno (indice toccato) }
+// Il soggiorno toccato si ricorda con arrivo e partenza, non con la posizione nell'elenco:
+// un aggiornamento in sottofondo può cambiare l'ordine.
+export const chiaveSoggiorno = (s) => (s ? `${s.dal}|${s.al}` : null);
+
+// scelta: { anno, mese ('AAAA-MM'), soggiorno (chiave 'dal|al' del soggiorno toccato) }
 export function datiAngoletto(d, scelta = {}, oggi = new Date()) {
   if (!d) return null;
   const anno = scelta.anno && d.perAnno && d.perAnno[scelta.anno] ? scelta.anno : d.anno;
@@ -113,7 +122,9 @@ export function datiAngoletto(d, scelta = {}, oggi = new Date()) {
     anno,
     // Calendario: solo se lo script dell'Angoletto manda i soggiorni (versione della libreria recente)
     calendario: soggiorni ? datiCalendario(soggiorni, mese, oggi) : null,
-    soggiornoScelto: soggiorni && Number.isInteger(scelta.soggiorno) ? dettaglioSoggiorno(soggiorni[scelta.soggiorno]) : null,
+    soggiorni: soggiorni || [],
+    sceltoChiave: scelta.soggiorno || null,
+    soggiornoScelto: soggiorni && scelta.soggiorno ? dettaglioSoggiorno(soggiorni.find((s) => chiaveSoggiorno(s) === scelta.soggiorno)) : null,
     anni: [...(d.anni || [])].sort((a, b) => b - a),
     annoTot: tre(perAnno.annoTot),
     tabella: (perAnno.tabella || []).map((t) => ({
@@ -156,7 +167,7 @@ export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {},
     testa,
     d.avviso ? el('p', { class: 'ang-avviso', role: 'status' }, d.avviso) : null,
     scheda(d.mese.titolo, treBlocchi(d.mese.tre)),
-    d.calendario ? schedaCalendario(d.calendario, d.soggiornoScelto, scegliMese, scegliSoggiorno) : null,
+    d.calendario ? schedaCalendario(d.calendario, d.soggiornoScelto, scegliMese, scegliSoggiorno, d.soggiorni, d.sceltoChiave) : null,
     el('section', { class: 'scheda' },
       el('div', { class: 'scheda-testa' }, el('h2', {}, 'Anno'), d.anni.length > 1 ? scelta : el('span', {}, String(d.anno))),
       treBlocchi(d.annoTot)),
@@ -186,7 +197,7 @@ export function disegnaAngoletto(radice, d, { stato = '', scegliAnno = () => {},
 
 const GIORNI_SETTIMANA = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 
-function schedaCalendario(c, scelto, scegliMese, scegliSoggiorno) {
+function schedaCalendario(c, scelto, scegliMese, scegliSoggiorno, soggiorni, sceltoChiave) {
   const freccia = (testo, etichetta, passi) => el('button', { type: 'button', class: 'cal-freccia', 'aria-label': etichetta, onclick: () => scegliMese(passi) }, testo);
   const cella = (x) => {
     const classi = ['cal-giorno'];
@@ -195,10 +206,13 @@ function schedaCalendario(c, scelto, scegliMese, scegliSoggiorno) {
     else if (x.mattina || x.sera) classi.push('mezzo'); // solo arrivo o solo partenza
     // Mezza cella colorata: a sinistra la mattina (partenza), a destra la sera (arrivo)
     const stile = `--mattina: var(--canale-${x.mattina || 'libero'}); --sera: var(--canale-${x.sera || 'libero'})`;
-    const etichetta = `${x.giorno}${x.sera ? `, notte ${x.sera}` : ', notte libera'}${x.mattina && x.mattina !== x.sera ? `, partenza ${x.mattina}` : ''}`;
+    const partenza = x.nomeMattina && (x.mattina !== x.sera || !x.sera) ? `, partenza ${x.nomeMattina}` : '';
+    const etichetta = `${x.giorno}${x.oggi ? ' (oggi)' : ''}${x.sera ? `, notte ${x.nomeSera}` : ', notte libera'}${partenza}`;
+    const chiave = chiaveSoggiorno(soggiorni[x.soggiorno]);
     return x.soggiorno !== null
-      ? el('button', { type: 'button', class: classi.join(' '), style: stile, 'aria-label': etichetta, onclick: () => scegliSoggiorno(x.soggiorno) }, String(x.giorno))
-      : el('span', { class: classi.join(' '), style: stile, 'aria-label': etichetta }, String(x.giorno));
+      ? el('button', { type: 'button', class: classi.join(' '), style: stile, 'aria-label': etichetta, 'data-data': x.data,
+        'aria-pressed': chiave === sceltoChiave ? 'true' : 'false', onclick: () => scegliSoggiorno(chiave, x.data) }, String(x.giorno))
+      : el('span', { class: classi.join(' '), style: stile, role: 'img', 'aria-label': etichetta }, String(x.giorno));
   };
   return el('section', { class: 'scheda calendario' },
     el('div', { class: 'scheda-testa' },

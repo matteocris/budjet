@@ -160,10 +160,27 @@ test('datiAngoletto: anno scelto dai dati già sul telefono, calendario e soggio
   assert.equal(d.mese.titolo, 'Questo mese · dicembre 2026'); // "questo mese" non cambia con l'anno
   assert.equal(d.calendario.mese, '2026-12');
   assert.equal(datiAngoletto(r, { mese: '2027-01' }, oggi).calendario.titolo, 'gennaio 2027');
-  assert.deepEqual(datiAngoletto(r, { soggiorno: 1 }, oggi).soggiornoScelto, { periodo: '27/12 → 02/01', nota: 'Airbnb · 6 notti', netto: '410,20 €' });
+  assert.deepEqual(datiAngoletto(r, { soggiorno: '2026-12-27|2027-01-02' }, oggi).soggiornoScelto, { periodo: '27/12 → 02/01', nota: 'Airbnb · 6 notti', netto: '410,20 €' });
+  // Stesso soggiorno anche se l'aggiornamento cambia l'ordine dell'elenco
+  const r2 = { ...r, soggiorni: [...soggiorni].reverse() };
+  assert.equal(datiAngoletto(r2, { soggiorno: '2026-12-27|2027-01-02' }, oggi).soggiornoScelto.periodo, '27/12 → 02/01');
+  assert.equal(datiAngoletto(r2, { soggiorno: '2020-01-01|2020-01-02' }, oggi).soggiornoScelto, null);
   // Anno non presente o libreria vecchia (niente perAnno, niente soggiorni): come prima, senza calendario
   assert.equal(datiAngoletto(r, { anno: 1999 }, oggi).anno, 2026);
   const vecchia = datiAngoletto(risposta(), {}, oggi);
   assert.equal(vecchia.calendario, null);
   assert.equal(vecchia.annoTot[2].valore, '−2.175,07 €');
+});
+
+test('calendario: cambio d\'ora, primo giorno del mese, date anomale', () => {
+  const c = datiCalendario([{ dal: '2026-10-24', al: '2026-10-27', canale: 'Airbnb' }, { dal: '2027-03-27', al: '2027-04-01', canale: 'Booking' }], '2026-10', new Date(2026, 9, 1));
+  assert.deepEqual([24, 25, 26].map((g) => c.celle[g - 1].sera), ['airbnb', 'airbnb', 'airbnb']);
+  assert.equal(c.celle[26].mattina, 'airbnb');
+  assert.equal(c.celle[26].sera, null);
+  const apr = datiCalendario([{ dal: '2027-03-27', al: '2027-04-01', canale: 'Booking' }], '2027-04');
+  assert.equal(apr.celle[0].mattina, 'booking'); // la notte del 31/3 si vede la mattina dell'1/4
+  assert.equal(apr.prenotate, 0);
+  const inizio = Date.now();
+  datiCalendario([{ dal: '0001-01-01', al: '2027-01-01', canale: 'X' }], '2026-12');
+  assert.ok(Date.now() - inizio < 500);
 });

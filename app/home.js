@@ -2,12 +2,12 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612211230';
-import { creaStore, ErroreRete } from './store.js?v=202612211230';
-import { el } from './dom.js?v=202612211230';
-import { apriPannello } from './pannello.js?v=202612211230';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211230';
-import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612211230';
+import { formatEuro } from './logic.js?v=202612211238';
+import { creaStore, ErroreRete } from './store.js?v=202612211238';
+import { el } from './dom.js?v=202612211238';
+import { apriPannello } from './pannello.js?v=202612211238';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211238';
+import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612211238';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -293,7 +293,12 @@ export function avvia() {
           const b = document.querySelector(`#pagina-angoletto .cal-freccia[aria-label="${passi < 0 ? 'Mese precedente' : 'Mese successivo'}"]`);
           if (b) b.focus({ preventScroll: true }); // il fuoco resta sulla freccia (VoiceOver)
         },
-        scegliSoggiorno: (i) => { ang.soggiorno = ang.soggiorno === i ? null : i; ridisegna(); },
+        scegliSoggiorno: (chiave, data) => {
+          ang.soggiorno = ang.soggiorno === chiave ? null : chiave;
+          ridisegna();
+          const b = document.querySelector(`#pagina-angoletto .cal-giorno[data-data="${data}"]`);
+          if (b) b.focus({ preventScroll: true }); // il fuoco resta sul giorno toccato (VoiceOver)
+        },
       });
   };
   // Legge il cruscotto dell'Angoletto (lento: ~8 s). Intanto la pagina mostra l'ultima copia sul telefono.

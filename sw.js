@@ -2,17 +2,17 @@
 // e anche senza rete. I dati del foglio non passano di qui (stanno in localStorage, vedi store.js).
 // VERSIONE e FILE li aggiorna `node strumenti/versione.mjs`: un sw.js diverso fa scaricare
 // al telefono la versione nuova, che sostituisce la vecchia tutta insieme.
-const VERSIONE = '202612211230';
+const VERSIONE = '202612211238';
 const FILE = [
   './',
-  'style.css?v=202612211230',
-  'app/angoletto.js?v=202612211230',
-  'app/dom.js?v=202612211230',
-  'app/home.js?v=202612211230',
-  'app/logic.js?v=202612211230',
-  'app/pagine.js?v=202612211230',
-  'app/pannello.js?v=202612211230',
-  'app/store.js?v=202612211230',
+  'style.css?v=202612211238',
+  'app/angoletto.js?v=202612211238',
+  'app/dom.js?v=202612211238',
+  'app/home.js?v=202612211238',
+  'app/logic.js?v=202612211238',
+  'app/pagine.js?v=202612211238',
+  'app/pannello.js?v=202612211238',
+  'app/store.js?v=202612211238',
   'manifest.webmanifest',
   'icone/icona-180.png',
   'icone/icona-192.png',
