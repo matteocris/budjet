@@ -125,7 +125,8 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 ### Compito 7: Installazione
 **File:** `manifest.webmanifest`, `sw.js`, icone.
 - [x] Service worker che tiene in cache l'app; pubblicazione su GitHub Pages. (21/12/2026: `sw.js` tiene sul telefono pagina, stile, moduli, manifest e icone; le chiamate al foglio non passano dal service worker. `node strumenti/versione.mjs` aggiorna anche versione ed elenco file di `sw.js`; icone disegnate da `node strumenti/icone.mjs`. Versione nuova: installata solo se GitHub dà già la pagina nuova, poi la pagina si ricarica da sola, ma mai con un pannello aperto; controllo anche al ritorno dallo sfondo, al massimo una volta all'ora. Provato in Chrome: installazione, apertura senza rete, cambio di versione. Revisione separata fatta, correzioni applicate. 168 test verdi.)
-- [ ] Su iPhone: Safari > Condividi > Aggiungi a Home; si apre a tutto schermo, senza banner, anche senza rete.
+- [x] Su iPhone: Safari > Condividi > Aggiungi a Home; si apre a tutto schermo, senza banner, anche senza rete. (21/12/2026: Matteo conferma installazione, modalità aereo e nuove tabelle; app collegata al foglio vero. Prova di scrittura sul foglio vero: eliminato M-0423 e reinserito come M-0424, riga corretta con Ciclo/Gruppo/Netto calcolati, nessuna riga vuota né ID doppio.)
+- Fatto il 21/12/2026 dopo la prova su iPhone: tabella del confronto in euro interi, colonne allineate (una griglia per tabella), zeri dei rimborsi come trattino, simbolo € anche nei chip e negli ultimi movimenti della Home.
 - [ ] Una settimana in parallelo con la web app vecchia; poi la vecchia si spegne.
 - [ ] Avvisare Matteo di aggiornare in chat la memoria del Progetto Finanza e la Mappa delle aree.
 
