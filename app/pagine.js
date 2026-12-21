@@ -3,8 +3,8 @@
 // Le funzioni pure (datiSituazione, datiAnno) si provano con node --test; disegnaSituazione e
 // disegnaAnno scrivono nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211049';
-import { el } from './dom.js?v=202612211049';
+import { formatEuro } from './logic.js?v=202612211133';
+import { el } from './dom.js?v=202612211133';
 
 const PRIME = 5;
 let altreAperte = false; // "Altre" resta aperta anche quando arrivano dati nuovi
@@ -22,6 +22,14 @@ const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'lug
 
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const euro = (x) => (num(x) === null ? '—' : formatEuro(x));
+// Confronto tra cicli: euro interi, i centesimi non servono e affollano le colonne.
+const euroTondo = (x) => {
+  if (num(x) === null) return '—';
+  const r = Math.round(x);
+  return `${r < 0 ? '−' : ''}${String(Math.abs(r)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} €`;
+};
+// Rimborsi: centesimi esatti; uno zero diventa un trattino, così si vedono subito gli importi veri.
+const euroOZero = (x) => (num(x) === null || Math.abs(x) < 0.005 ? '—' : formatEuro(x).replace(/^-/, '−'));
 
 // "CASA VACANZE (da Angoletto)" → "Casa vacanze (da Angoletto)"
 export function titoloLeggibile(t) {
@@ -68,14 +76,14 @@ export function datiSituazione(stato) {
       righe: [...VOCI_ANNO, { k: 'saldo', nome: 'Saldo del ciclo', segno: '=' }]
         .filter((v) => num(ora[v.k]) !== null || num(prima[v.k]) !== null)
         .map((v) => {
-          const d = (num(ora[v.k]) ?? 0) - (num(prima[v.k]) ?? 0);
+          const d = Math.round(num(ora[v.k]) ?? 0) - Math.round(num(prima[v.k]) ?? 0);
           // Per le spese salire è un peggioramento; per entrate e saldo un miglioramento.
           const meglio = v.segno === '−' ? d < 0 : d > 0;
           return {
-            nome: v.nome, ora: euro(ora[v.k]), prima: euro(prima[v.k]),
-            differenza: Math.abs(d) < 0.005 ? '=' : `${d > 0 ? '+' : '−'}${formatEuro(Math.abs(d))}`,
+            nome: v.nome, ora: euroTondo(ora[v.k]), prima: euroTondo(prima[v.k]),
+            differenza: d === 0 ? '=' : `${d > 0 ? '+' : '−'}${euroTondo(Math.abs(d))}`,
             // Ciclo in corso: i numeri sono parziali, quindi nessun giudizio di colore.
-            tono: stato.cicloScelto && Math.abs(d) >= 0.005 ? (meglio ? 'bene' : 'male') : '',
+            tono: stato.cicloScelto && d !== 0 ? (meglio ? 'bene' : 'male') : '',
           };
         }),
     };
@@ -85,9 +93,9 @@ export function datiSituazione(stato) {
   const conImporti = (e) => [e.daChiedere, e.richiesto, e.daVerificare].some((x) => num(x));
   const rimborsi = {
     enti: (r.enti || []).filter(conImporti).map((e) => ({
-      ente: e.ente, daChiedere: euro(e.daChiedere), richiesto: euro(e.richiesto), daVerificare: euro(e.daVerificare),
+      ente: e.ente, daChiedere: euroOZero(e.daChiedere), richiesto: euroOZero(e.richiesto), daVerificare: euroOZero(e.daVerificare),
     })),
-    totale: r.totale ? { daChiedere: euro(r.totale.daChiedere), richiesto: euro(r.totale.richiesto), daVerificare: euro(r.totale.daVerificare) } : null,
+    totale: r.totale ? { daChiedere: euroOZero(r.totale.daChiedere), richiesto: euroOZero(r.totale.richiesto), daVerificare: euroOZero(r.totale.daVerificare) } : null,
     altre: (r.altre || []).map((x) => ({ voce: x.voce, valore: x.testo || euro(x.valore), nota: x.nota || '' })),
   };
 
@@ -192,7 +200,7 @@ export function disegnaSituazione(radice, d) {
     parti.push(scheda(`Confronto con ${c.prima}`,
       el('div', { class: 'tabella confronto', role: 'table' },
         el('div', { class: 'riga-t intesta', role: 'row' },
-          el('span', { role: 'columnheader' }, ''), el('span', { role: 'columnheader' }, c.ora + (c.inCorso ? ' (finora)' : '')),
+          el('span', { role: 'columnheader' }, ''), el('span', { role: 'columnheader' }, c.ora, c.inCorso ? el('small', {}, 'finora') : null),
           el('span', { role: 'columnheader' }, c.prima), el('span', { role: 'columnheader' }, 'Differenza')),
         c.righe.map((r) => el('div', { class: 'riga-t', role: 'row' },
           el('span', { role: 'rowheader' }, r.nome), el('span', { role: 'cell' }, r.ora),

@@ -39,7 +39,7 @@ test('datiHome: anello ambra quando resta poco, rosso sotto zero, vuoto senza di
   const neg = datiHome(stato({ residuo: -20.5 }), OGGI);
   assert.equal(neg.tono, 'rosso');
   assert.equal(neg.frazione, 0);
-  assert.equal(neg.residuo, '-20,50 €');
+  assert.equal(neg.residuo, '−20,50 €');
   assert.equal(datiHome(stato({ situazione: [] }), OGGI).frazione, 0);
   assert.equal(datiHome(stato({ residuo: 5000 }), OGGI).frazione, 1);
 });
@@ -53,7 +53,7 @@ test('datiHome: ultimo giorno e giorni mancanti', () => {
 
 test('datiHome: chip della famiglia e dei rimborsi', () => {
   const d = datiHome(stato(), OGGI);
-  assert.deepEqual(d.chip.map((c) => [c.nome, c.valore]), [['Suocera', '514,74'], ['Moglie', '-12,00'], ['Michele', '0,00'], ['Rimborsi', '315,19']]);
+  assert.deepEqual(d.chip.map((c) => [c.nome, c.valore]), [['Suocera', '514,74 €'], ['Moglie', '−12,00 €'], ['Michele', '0,00 €'], ['Rimborsi', '315,19 €']]);
 });
 
 test('datiHome: dati mancanti non rompono la Home', () => {
@@ -72,9 +72,9 @@ test('datiHome: al massimo 8 movimenti', () => {
 
 test('rigaMovimento: titolo, dettaglio, segno, attesa', () => {
   const [a, b, c] = stato().ultimi.map((m) => rigaMovimento(m, OGGI));
-  assert.deepEqual([a.titolo, a.dettaglio, a.importo, a.tono], ['Coop', 'oggi · Spesa alimentare', '−42,30', 'uscita']);
-  assert.deepEqual([b.titolo, b.dettaglio, b.importo, b.tono, b.inAttesa], ['Stipendio', 'ieri · Entrate', '+3.854,20', 'entrata', true]);
-  assert.deepEqual([c.titolo, c.dettaglio, c.importo, c.tono], ['Tra conti', '5 dic · Principale → Contanti', '50,00', 'giroconto']);
+  assert.deepEqual([a.titolo, a.dettaglio, a.importo, a.tono], ['Coop', 'oggi · Spesa alimentare', '−42,30 €', 'uscita']);
+  assert.deepEqual([b.titolo, b.dettaglio, b.importo, b.tono, b.inAttesa], ['Stipendio', 'ieri · Entrate', '+3.854,20 €', 'entrata', true]);
+  assert.deepEqual([c.titolo, c.dettaglio, c.importo, c.tono], ['Tra conti', '5 dic · Principale → Contanti', '50,00 €', 'giroconto']);
 });
 
 test('dataRelativa', () => {

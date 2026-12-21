@@ -2,11 +2,11 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612211049';
-import { creaStore } from './store.js?v=202612211049';
-import { el } from './dom.js?v=202612211049';
-import { apriPannello } from './pannello.js?v=202612211049';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211049';
+import { formatEuro } from './logic.js?v=202612211133';
+import { creaStore } from './store.js?v=202612211133';
+import { el } from './dom.js?v=202612211133';
+import { apriPannello } from './pannello.js?v=202612211133';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612211133';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -32,7 +32,7 @@ export function leggiCodiceCollegamento(testo) {
 }
 
 function euro(n) {
-  return typeof n === 'number' && Number.isFinite(n) ? formatEuro(n) : '—';
+  return typeof n === 'number' && Number.isFinite(n) ? formatEuro(n).replace(/^-/, '−') : '—';
 }
 
 // Importo senza simbolo, con il segno: "−42,30" / "+3.854,20"
@@ -67,7 +67,7 @@ export function rigaMovimento(m, oggi = new Date()) {
     id: m.id,
     titolo,
     dettaglio: [dataRelativa(m.data, oggi), dove].filter(Boolean).join(' · '),
-    importo: importoBreve(Number(m.importo) || 0, segno),
+    importo: `${importoBreve(Number(m.importo) || 0, segno)} €`,
     tono: segno === '+' ? 'entrata' : segno === '-' ? 'uscita' : 'giroconto',
     inAttesa: !!m.inAttesa,
   };
@@ -91,11 +91,11 @@ export function datiHome(stato, oggi = new Date()) {
   const giorni = typeof stato.giorni === 'number' ? stato.giorni : null;
   const giorniTesto = giorni === null ? '' : giorni <= 1 ? 'ultimo giorno del ciclo' : `${giorni} giorni al 25`;
 
-  const chip = (stato.famiglia || []).map((f) => ({ nome: f.nome, valore: euro(f.saldo).replace(/\s?€$/, ''), nota: f.voce || '' }));
+  const chip = (stato.famiglia || []).map((f) => ({ nome: f.nome, valore: euro(f.saldo), nota: f.voce || '' }));
   // Rimborsi: sempre presente; somma delle colonne della riga Totale di "MI DEVONO ANCORA"
   const t = stato.rimborsi && stato.rimborsi.totale;
   const totale = t ? [t.daChiedere, t.richiesto, t.daVerificare].reduce((a, x) => a + (Number(x) || 0), 0) : null;
-  chip.push({ nome: 'Rimborsi', valore: euro(totale).replace(/\s?€$/, ''), nota: 'Rimborsi: mi devono ancora' });
+  chip.push({ nome: 'Rimborsi', valore: euro(totale), nota: 'Rimborsi: mi devono ancora' });
 
   const nomeCiclo = String(stato.ciclo || '').split(' ')[0];
   return {
@@ -174,11 +174,11 @@ function disegna(d, extra) {
   anello.dataset.vuoto = d.frazione === 0 ? 'si' : 'no';
   anello.querySelector('.arco').style.strokeDasharray = `${(Math.min(d.frazione, 0.999) * 100).toFixed(2)} 100`;
 
-  $('chips').replaceChildren(...d.chip.map((c) => el('span', { class: 'chip', 'aria-label': `${c.nota || c.nome}: ${c.valore} euro` },
+  $('chips').replaceChildren(...d.chip.map((c) => el('span', { class: 'chip', 'aria-label': `${c.nota || c.nome}: ${c.valore}` },
     el('span', { class: 'chip-nome' }, c.nome), ' ', el('b', {}, c.valore))));
 
   $('movimenti').replaceChildren(...(d.movimenti.length
-    ? d.movimenti.map((m) => el('li', { class: `mv ${m.tono}${m.inAttesa ? ' attesa' : ''}`, 'data-id': m.id, role: 'button', tabindex: '0', 'aria-label': `${m.titolo}, ${m.dettaglio}, ${m.importo} euro: tocca per modificare` },
+    ? d.movimenti.map((m) => el('li', { class: `mv ${m.tono}${m.inAttesa ? ' attesa' : ''}`, 'data-id': m.id, role: 'button', tabindex: '0', 'aria-label': `${m.titolo}, ${m.dettaglio}, ${m.importo}: tocca per modificare` },
       el('span', { class: 'mv-testo' }, el('span', { class: 'mv-titolo' }, m.titolo), el('small', {}, m.dettaglio, m.inAttesa ? el('em', {}, ' · in attesa') : null)),
       el('b', { class: 'mv-importo' }, m.importo)))
     : [el('li', { class: 'mv vuoto' }, 'Nessun movimento')]));

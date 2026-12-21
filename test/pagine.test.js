@@ -58,13 +58,14 @@ test('situazione: confronto con il ciclo precedente, spese in su = peggio', () =
   assert.equal(c.prima, 'nov 2026');
   assert.equal(c.inCorso, true);
   const r = Object.fromEntries(c.righe.map((x) => [x.nome, x]));
-  assert.equal(r.Entrate.differenza, '+158,23 €');
+  assert.equal(r.Entrate.differenza, '+159 €'); // euro interi: centesimi inutili nel confronto
+  assert.ok(c.righe.every((x) => !/,\d\d/.test(x.ora + x.prima + x.differenza)));
   assert.equal(r.Entrate.tono, ''); // ciclo in corso: numeri parziali, nessun colore
   assert.equal(r['Spese straordinarie'].differenza, '=');
   // ciclo scelto in Dashboard (chiuso): i colori dicono meglio/peggio
   const s = Object.fromEntries(datiSituazione({ ...stato, cicloScelto: true }).confronto.righe.map((x) => [x.nome, x]));
   assert.equal(s.Entrate.tono, 'bene');
-  assert.equal(s['Spese variabili'].differenza, '−1.139,37 €');
+  assert.equal(s['Spese variabili'].differenza, '−1.140 €');
   assert.equal(s['Spese variabili'].tono, 'bene');
   assert.equal(s['Pagato dagli accantonamenti'].tono, 'male');
   assert.equal(s['Saldo del ciclo'].tono, 'male');
@@ -75,6 +76,7 @@ test('situazione: senza ciclo precedente niente confronto; rimborsi solo enti co
   const d = datiSituazione(stato);
   assert.deepEqual(d.rimborsi.enti.map((e) => e.ente), ['Credem']);
   assert.equal(d.rimborsi.totale.richiesto, '120,50 €');
+  assert.equal(d.rimborsi.totale.daVerificare, '—'); // zero: trattino
   assert.equal(datiSituazione(null), null);
 });
 

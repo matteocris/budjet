@@ -586,10 +586,12 @@ main[hidden] { display: none; }
 .altre summary::-webkit-details-marker { display: none; }
 .altre[open] summary { margin-bottom: 6px; }
 
-.tabella { display: flex; flex-direction: column; font-size: 13px; }
-.riga-t { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); gap: 8px; padding: 7px 0; align-items: baseline; }
+/* Una sola griglia per tutta la tabella (righe in subgrid): le colonne restano allineate tra le righe */
+.tabella { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: 14px; font-size: 14px; }
+.riga-t { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; padding: 9px 0; align-items: baseline; }
+.riga-t.intesta > span small { display: block; }
 .riga-t > span:first-child { overflow-wrap: anywhere; }
-@media (max-width: 360px) { .tabella { font-size: 12px; } .riga-t { gap: 6px; } }
+@media (max-width: 360px) { .tabella { font-size: 12px; column-gap: 8px; } }
 .riga-t + .riga-t { border-top: 1px solid var(--riga); }
 .riga-t > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .riga-t.intesta { color: var(--tenue); font-size: 11px; }
