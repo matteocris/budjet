@@ -3,9 +3,9 @@
 // della casa vacanze si registrano dal pannello (Casa vacanze).
 // datiAngoletto è pura (si prova con node --test); disegnaAngoletto scrive nella pagina.
 
-import { formatEuro } from './logic.js?v=202612211536';
-import { el } from './dom.js?v=202612211536';
-import { scheda, riga } from './pagine.js?v=202612211536';
+import { formatEuro } from './logic.js?v=202612311156';
+import { el } from './dom.js?v=202612311156';
+import { scheda, riga } from './pagine.js?v=202612311156';
 
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const euro = (x) => (num(x) === null ? '—' : formatEuro(x).replace(/^-/, '−'));

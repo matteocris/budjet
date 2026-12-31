@@ -286,3 +286,15 @@ function conRimborso(ids) {
   m = impostaSottocategoria(impostaCategoria(m, 'Rimborsi', categorie), 'Fondo pensione');
   return { ...m, idsDaChiudere: ids };
 }
+
+test('carte: spesa, giroconto di addebito e spesa divisa dal pannello', () => {
+  const conCarte = { ...stato, conti: ['Principale', 'Secondario', 'Contanti', 'Amex', 'Ego C', 'Ego B'] };
+  assert.equal(nuovoModulo({ oggi, conti: conCarte.conti }).conto, 'Principale');
+  const spesaCarta = impostaSottocategoria(impostaCategoria(modulo({ testoImporto: '30,01', conto: 'Amex' }), 'Famiglia', categorie), 'Spesa alimentare');
+  assert.equal(preparaInvio(spesaCarta, conCarte).dati.movimento.conto, 'Amex');
+  assert.deepEqual(preparaInvio({ ...spesaCarta, dividi: 'io' }, conCarte).dati.movimenti.map((m) => m.conto), ['Amex', 'Amex']);
+  assert.deepEqual(preparaInvio({ ...spesaCarta, dividi: 'lei' }, conCarte).dati.movimenti.map((m) => m.conto), ['Contanti', 'Contanti']);
+  const g = { ...impostaTipo(modulo({ testoImporto: '80' }), 'Giroconto', categorie, conCarte.conti), contoDestinazione: 'Ego C' };
+  const p = preparaInvio(g, conCarte);
+  assert.deepEqual([p.dati.movimento.conto, p.dati.movimento.contoDestinazione], ['Principale', 'Ego C']);
+});

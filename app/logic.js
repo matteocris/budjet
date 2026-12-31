@@ -4,7 +4,9 @@
 
 export const GIORNO_INIZIO_CICLO = 26;
 export const TIPI = ['Uscita', 'Entrata', 'Giroconto'];
-export const CONTI = ['Principale', 'Secondario', 'Contanti'];
+// Le ultime tre sono carte di credito: saldo zero o negativo. L'addebito dell'estratto conto è un
+// giroconto dal Principale alla carta. Stesso elenco e ordine in apps-script/Api.gs.
+export const CONTI = ['Principale', 'Secondario', 'Contanti', 'Amex', 'Ego C', 'Ego B'];
 export const STATI_RIMBORSO = ['Da chiedere', 'Richiesto', 'Incassato', 'Da verificare'];
 
 const MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno',

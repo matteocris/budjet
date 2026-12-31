@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FintoFoglio, FintoSS, caricaApi } from './finto-foglio.js';
-import { dividiConMoglie } from '../app/logic.js';
+import { CONTI, dividiConMoglie } from '../app/logic.js';
 
 const TOKEN = 'token-di-prova-lungo-almeno-32-caratteri';
 const ANG = 'ID-ANGOLETTO';
@@ -598,4 +598,44 @@ test('angoletto: ANGOLETTO_ID mancante o anno fuori misura', () => {
   api.post({ token: TOKEN, azione: 'angoletto', anno: '0000' });
   api.post({ token: TOKEN, azione: 'angoletto', anno: 2027 });
   assert.deepEqual(chiamate, [null, 2027]);
+});
+
+// ---------- carte di credito ----------
+
+test('carte: spesa, addebito, modifica ed eliminazione', () => {
+  const { api, riga, controllaFoglio } = ambiente();
+  const invia = (azione, dati) => api.post({ token: TOKEN, azione, idCliente: ic(), ...dati });
+  for (const carta of ['Amex', 'Ego C', 'Ego B']) {
+    const s = invia('aggiungi', { movimento: spesa({ conto: carta }) });
+    assert.equal(s.ok, true, s.errore);
+    assert.deepEqual(riga(s.id).slice(3, 6), ['Uscita', carta, '']);
+    const g = invia('aggiungi', { movimento: spesa({ tipo: 'Giroconto', categoria: 'Giroconto', sottocategoria: 'Tra conti', contoDestinazione: carta }) });
+    assert.equal(g.ok, true, g.errore);
+    assert.deepEqual(riga(g.id).slice(3, 6), ['Giroconto', 'Principale', carta]);
+    assert.equal(invia('modifica', { id: s.id, movimento: spesa({ conto: carta, importo: 5 }) }).ok, true);
+    assert.equal(riga(s.id)[9], 5);
+    assert.equal(invia('elimina', { id: s.id }).ok, true);
+    assert.equal(riga(s.id), undefined);
+  }
+  controllaFoglio();
+});
+
+test('carte: spesa divisa, entrambe le metà sulla carta', () => {
+  const { api, riga } = ambiente();
+  const righe = dividiConMoglie({ ...spesa({ importo: 42.31, conto: 'Amex' }), data: d('2026-12-19') }, 'io');
+  const r = api.post({ token: TOKEN, azione: 'aggiungi', idCliente: ic(), movimenti: righe.map((m) => ({ ...m, data: '2026-12-19' })) });
+  assert.equal(r.ok, true, r.errore);
+  assert.deepEqual(r.ids.map((id) => riga(id)[4]), ['Amex', 'Amex']);
+  assert.deepEqual(r.ids.map((id) => riga(id)[9]), [21.16, 21.15]);
+});
+
+test('conto sconosciuto rifiutato, di partenza o di arrivo; elenco dei conti uguale nell\'app e nell\'API', () => {
+  const { api, righe } = ambiente();
+  const a = api.post({ token: TOKEN, azione: 'aggiungi', idCliente: ic(), movimento: spesa({ conto: 'Visa' }) });
+  assert.match(a.errore, /Conto sconosciuto: Visa/);
+  const b = api.post({ token: TOKEN, azione: 'aggiungi', idCliente: ic(), movimento: spesa({
+    tipo: 'Giroconto', categoria: 'Giroconto', sottocategoria: 'Tra conti', contoDestinazione: 'Visa' }) });
+  assert.match(b.errore, /destinazione sconosciuto: Visa/);
+  assert.equal(righe().length, 4);
+  assert.deepEqual(JSON.parse(JSON.stringify(api.get({ token: TOKEN, azione: 'stato' }).conti)), CONTI);
 });

@@ -149,3 +149,14 @@ Dashboard C28: `=IF(ISNUMBER(C26);C26-ABS(C27);"inserisci i saldi in Impostazion
 - Dati: i calcoli restano nello script dell'Angoletto (nessun doppione di logica). BudJet lo usa come libreria a versione fissa: un solo codice di collegamento sull'iPhone; un errore nello script dell'Angoletto non può rompere BudJet finché non si aggiorna la versione. La Home non rallenta: i dati dell'Angoletto si chiedono solo aprendo la pagina.
 - Perché non una web app dell'Angoletto chiamata da BudJet: l'app vecchia è pubblicata "solo io"; aprirla a tutti renderebbe pubblico anche il suo cruscotto, e chiamarla da BudJet richiederebbe a BudJet l'accesso a tutto Drive.
 - [ ] Dopo una settimana di uso: spegnere il deployment della web app vecchia dell'Angoletto (`src/App.js` + `src/Mobile.html` nel progetto angoletto), solo con l'ok di Matteo.
+
+### Compito 9: Carte di credito e ripartenza 2027 (deciso 31/12/2026)
+**Obiettivo:** i saldi del foglio tornano con quelli veri. Le carte (Amex, Ego C, Ego B) diventano conti: spesa = Uscita sulla carta alla data dell'acquisto; addebito dell'estratto conto = Giroconto dal Principale alla carta, registrato a mano. Si riparte dai saldi reali al 31/12/2026; i movimenti del 2026 non si toccano.
+- [x] Controlli: elenco dei conti in `app/logic.js`, `apps-script/Api.gs`, Impostazioni (tabella saldi, elenco Conti), menu a tendina di Movimenti E e F e di Spese_Ricorrenti C2:C100.
+- [x] App e API con sei conti; test su spesa, giroconto di addebito, spesa divisa, conto sconosciuto.
+- [x] Copia di prova: tre righe inserite in Impostazioni prima del Totale, somme estese a sei conti, elenco e menu aggiornati. Le formule della Dashboard si spostano da sole; il testo che citava la cella B15 ora cita la riga "Conto casa vacanze". Provati dalla API spesa, giroconto, divisa, modifica, eliminazione.
+- [x] Revisione separata: nessun problema bloccante, aggiunto un test su "Ha pagato lei" con una carta selezionata. Pubblicare prima l'API e poi l'app.
+- [x] Foglio vero (31/12/2026, con l'ok di Matteo): copia di sicurezza in Drive, stesse modifiche, saldi di partenza, righe di allineamento, API sullo stesso deployment, app pubblicata. Verificati saldi, movimenti di prima invariati, nessun ID doppio né riga vuota.
+- [ ] Prova su iPhone.
+- **Script vecchio:** ID automatici e spese ricorrenti non leggono Impostazioni, quindi le righe nuove non li toccano. Ma: la pagina Situazione della web app vecchia legge celle fisse di Impostazioni (A10:F13, B15, D15) e mostrerebbe saldi sbagliati; le spese ricorrenti accettano solo i tre conti di prima e saltano senza avviso una voce con conto carta.
+- **Skill nota-spese:** conosce solo Principale, Secondario e Contanti; non è stata toccata.

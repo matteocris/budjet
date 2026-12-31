@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CONTI,
   cicloDi,
   giorniAlFine,
   sottocategorieDi,
@@ -132,7 +133,7 @@ test('validaMovimento: data mancante o non valida', () => {
 
 test('validaMovimento: conto mancante o sconosciuto', () => {
   assert.ok(validaMovimento(base({ conto: '' }), CATEGORIE).some((e) => /conto/i.test(e)));
-  assert.ok(validaMovimento(base({ conto: 'Amex' }), CATEGORIE).some((e) => /conto/i.test(e)));
+  assert.ok(validaMovimento(base({ conto: 'Visa' }), CATEGORIE).some((e) => /conto/i.test(e)));
 });
 
 test('validaMovimento: tipo sconosciuto', () => {
@@ -252,4 +253,25 @@ test('formatEuro scrive gli importi come nel foglio', () => {
   assert.equal(formatEuro(1538.16), '1.538,16 €');
   assert.equal(formatEuro(-643.16), '-643,16 €');
   assert.equal(formatEuro(-0.001), '0,00 €');
+});
+
+// --- carte di credito -------------------------------------------------------
+
+test('conti: ordine con le carte in fondo', () => {
+  assert.deepEqual(CONTI, ['Principale', 'Secondario', 'Contanti', 'Amex', 'Ego C', 'Ego B']);
+});
+
+test('carte: spesa, addebito con giroconto e conto sconosciuto', () => {
+  for (const carta of ['Amex', 'Ego C', 'Ego B']) {
+    assert.deepEqual(validaMovimento(base({ conto: carta }), CATEGORIE), []);
+    const addebito = base({ tipo: 'Giroconto', categoria: 'Giroconto', sottocategoria: 'Tra conti', conto: 'Principale', contoDestinazione: carta });
+    assert.deepEqual(validaMovimento(addebito, CATEGORIE), []);
+  }
+  assert.deepEqual(validaMovimento(base({ conto: 'Visa' }), CATEGORIE), ['Conto sconosciuto: Visa']);
+});
+
+test('dividiConMoglie con una carta: le due metà restano sulla carta', () => {
+  const righe = dividiConMoglie(base({ importo: 30.01, conto: 'Amex' }), 'io');
+  assert.deepEqual(righe.map((r) => [r.tipo, r.conto, r.importo]), [['Uscita', 'Amex', 15.01], ['Uscita', 'Amex', 15]]);
+  for (const r of righe) assert.deepEqual(validaMovimento({ ...r, note: '' }, CATEGORIE), []);
 });

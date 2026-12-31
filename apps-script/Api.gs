@@ -21,7 +21,7 @@ const API = {
   CAT: 'Categorie',
   DASH: 'Dashboard',
   ANG_COSTI: 'Altri costi',
-  CONTI: ['Principale', 'Secondario', 'Contanti'],
+  CONTI: ['Principale', 'Secondario', 'Contanti', 'Amex', 'Ego C', 'Ego B'], // stesso elenco di app/logic.js
   TIPI: ['Uscita', 'Entrata', 'Giroconto'],
   STATI_RIMBORSO: ['Da chiedere', 'Richiesto', 'Incassato', 'Da verificare'],
   FAMIGLIA_CAT: 'Conti famiglia',
