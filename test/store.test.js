@@ -304,6 +304,14 @@ test('risposta con avvisi: salvato, avviso all\'interfaccia', async () => {
   assert.ok(eventi.some(([e, d]) => e === 'avviso' && d.avvisi[0] === 'riordino: errore'));
 });
 
+test('avvisi sugli addebiti delle carte: all\'interfaccia, da chiudere a mano', async () => {
+  const rete = server();
+  rete.rispostaForzata = (c) => ({ ...rete.rispondi(c), avvisiCarte: ['Addebito Amex: prova'] });
+  const { store, eventi } = ambiente({ cache: cacheVecchia, rete });
+  await store.aggiorna();
+  assert.ok(eventi.some(([e, d]) => e === 'avviso' && d.daChiudere && d.avvisi[0] === 'Addebito Amex: prova'));
+});
+
 test('tempo scaduto: trattato come rete assente, il movimento resta in coda', async () => {
   const mem = memoria({ 'budjet.stato': cacheVecchia });
   const tim = timer();

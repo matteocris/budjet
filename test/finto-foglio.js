@@ -133,10 +133,14 @@ export function caricaApi({ ss, angoletto = {}, proprieta = {}, lockLibero = tru
     Date, // stesse date del test, così "instanceof Date" funziona dentro Api.gs
   };
   vm.createContext(contesto);
-  vm.runInContext(fs.readFileSync(new URL('../apps-script/Api.gs', import.meta.url), 'utf8'), contesto);
+  for (const f of ['Api.gs', 'Addebiti.gs']) {
+    vm.runInContext(fs.readFileSync(new URL(`../apps-script/${f}`, import.meta.url), 'utf8'), contesto);
+  }
   const chiama = (o) => JSON.parse(o.contenuto);
   return {
     props,
+    // Funzioni interne dello script (nome con _), per provarle con una data scelta
+    esegui: (nome, ...args) => contesto[nome](...args),
     get: (parametri) => chiama(contesto.doGet({ parameter: parametri })),
     post: (corpo) => chiama(contesto.doPost({ postData: { contents: typeof corpo === 'string' ? corpo : JSON.stringify(corpo) } })),
   };

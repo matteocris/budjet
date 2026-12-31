@@ -530,6 +530,7 @@ function leggiStato_(ss) {
     conti: API.CONTI,
     statiRimborso: API.STATI_RIMBORSO,
     angoletto: categorieAngoletto_(),
+    avvisiCarte: avvisiCarteSicuri_(movimenti, new Date()),
     // Voci che la Dashboard non ha dato (etichetta rinominata o spostata): l'app lo può segnalare
     avvisi: ['ciclo', 'residuo', 'giorni', 'alGiorno']
       .filter(function (k) { return dash[k] === null || dash[k] === undefined || dash[k] === ''; })

@@ -220,6 +220,7 @@ export function creaStore({
     stato = s;
     scrivi(CHIAVE_STATO, stato);
     if (s.avvisi && s.avvisi.length) emetti('avviso', { avvisi: s.avvisi });
+    if (s.avvisiCarte && s.avvisiCarte.length) emetti('avviso', { avvisi: s.avvisiCarte, daChiudere: true });
     notifica();
     return vista();
   }

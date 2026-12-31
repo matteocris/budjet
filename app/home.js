@@ -2,12 +2,12 @@
 // Le funzioni pure (datiHome, rigaMovimento, leggiCodiceCollegamento…) si provano con node --test;
 // avvia() collega la pagina allo store e disegna.
 
-import { formatEuro } from './logic.js?v=202612311156';
-import { creaStore, ErroreRete } from './store.js?v=202612311156';
-import { el } from './dom.js?v=202612311156';
-import { apriPannello } from './pannello.js?v=202612311156';
-import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612311156';
-import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612311156';
+import { formatEuro } from './logic.js?v=202612311201';
+import { creaStore, ErroreRete } from './store.js?v=202612311201';
+import { el } from './dom.js?v=202612311201';
+import { apriPannello } from './pannello.js?v=202612311201';
+import { datiSituazione, datiAnno, disegnaSituazione, disegnaAnno } from './pagine.js?v=202612311201';
+import { datiAngoletto, disegnaAngoletto, spostaMese } from './angoletto.js?v=202612311201';
 
 const CHIAVE_CONFIG = 'budjet.config';
 const MESI_BREVI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
@@ -372,7 +372,9 @@ export function avvia() {
     // Avvisi della lettura (es. una voce della Dashboard non trovata): una volta sola per apertura.
     const nuovi = a.avvisi.filter((x) => !avvisiVisti.has(x));
     nuovi.forEach((x) => avvisiVisti.add(x));
-    if (nuovi.length) mostraAvviso(nuovi.join('; '));
+    // Avvisi sugli addebiti delle carte: restano finché non si toccano.
+    if (a.daChiudere) nuovi.forEach((x) => mostraAvviso(x, 'errore'));
+    else if (nuovi.length) mostraAvviso(nuovi.join('; '));
   });
 
   vista = store.carica();
