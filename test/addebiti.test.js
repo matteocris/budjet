@@ -181,3 +181,62 @@ test('foglio occupato: errore, nessuna scrittura (si recupera al giro dopo)', ()
   assert.throws(() => a.gira('2027-01-27'), /occupato/);
   assert.deepEqual(a.addebiti(), []);
 });
+
+const giro = (data, dest, importo, extra = {}) => ({ data, tipo: 'Giroconto', conto: 'Principale', contoDestinazione: dest,
+  categoria: 'Giroconto', sottocategoria: 'Tra conti', importo, ...extra });
+
+test('giroconto a mano dall\'app: codice e descrizione automatici, nessun doppione', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 10], ['2027-01-05', 'Uscita', 'Ego B', 20]]);
+  const x = a.invia('aggiungi', { movimento: giro('2027-01-25', 'Amex', 11, { note: 'da estratto' }) });
+  const y = a.invia('aggiungi', { movimento: giro('2027-03-02', 'Ego B', 20) }); // in ritardo: vale per febbraio
+  const riga = (id) => a.righe().find((r) => r[0] === id);
+  assert.deepEqual(riga(x.id).slice(8, 12), ['Addebito Amex', 11, '', 'Addebito Amex 2027-01 · da estratto']);
+  assert.equal(riga(y.id)[11], 'Addebito Ego B 2027-02');
+  a.gira('2027-02-28');
+  assert.equal(a.addebiti().length, 2);
+  // il codice resta anche se in modifica lo si cancella
+  a.invia('modifica', { id: x.id, movimento: giro('2027-01-25', 'Amex', 12) });
+  assert.equal(riga(x.id)[11], 'Addebito Amex 2027-01');
+});
+
+test('giroconto a mano: a cavallo d\'anno, lontano dall\'addebito, estratto già addebitato', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 10]]);
+  const riga = (id) => a.righe().find((r) => r[0] === id);
+  assert.equal(riga(a.invia('aggiungi', { movimento: giro('2028-01-02', 'Ego B', 5) }).id)[11], 'Addebito Ego B 2027-12');
+  assert.equal(riga(a.invia('aggiungi', { movimento: giro('2027-01-15', 'Amex', 5) }).id)[11], '');
+  assert.equal(riga(a.invia('aggiungi', { movimento: giro('2027-01-27', 'Secondario', 5) }).id)[11], '');
+  a.gira('2027-01-27');
+  const doppio = a.invia('aggiungi', { movimento: giro('2027-01-28', 'Amex', 10) });
+  assert.match(doppio.avvisi[0], /Addebito Amex 2027-01 è già registrato \(M-\d+\)/);
+  assert.equal(riga(doppio.id)[11], '');
+});
+
+test('giroconto scritto a mano nel foglio, senza codice: riconosciuto, non si duplica', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 10], ['2027-01-26', 'Giroconto', 'Principale', 10, 'Amex']]);
+  a.gira('2027-01-27');
+  assert.equal(a.righe().filter((r) => r[3] === 'Giroconto').length, 1);
+  a.invia('aggiungi', { movimento: spesa('2027-01-10', 'Amex', 5) });
+  assert.match(a.avvisi('2027-01-28')[0], /M-0002 resta di 10,00 €/);
+});
+
+test('giroconto a mano: l\'app dice a quale estratto vale; con "extra" resta un pagamento in più', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 10]]);
+  const riga = (id) => a.righe().find((r) => r[0] === id);
+  const x = a.invia('aggiungi', { movimento: giro('2027-01-22', 'Amex', 3) });
+  assert.match(x.avvisi[0], /vale come Addebito Amex 2027-01/);
+  // corretto in "extra": perde il codice e l'addebito automatico parte
+  a.invia('modifica', { id: x.id, movimento: giro('2027-01-22', 'Amex', 3, { note: 'Addebito Amex 2027-01 · Extra' }) });
+  assert.equal(riga(x.id)[11], 'Extra');
+  a.gira('2027-01-27');
+  assert.deepEqual(a.addebiti().map((g) => g[3]), [10]);
+});
+
+test('modifica: giroconto spostato su una carta o su un\'altra carta prende il codice giusto', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 10]]);
+  const riga = (id) => a.righe().find((r) => r[0] === id);
+  const x = a.invia('aggiungi', { movimento: giro('2027-01-27', 'Secondario', 10) });
+  assert.match(a.invia('modifica', { id: x.id, movimento: giro('2027-01-27', 'Amex', 10) }).avvisi[0], /vale come Addebito Amex 2027-01/);
+  assert.equal(riga(x.id)[11], 'Addebito Amex 2027-01');
+  a.invia('modifica', { id: x.id, movimento: giro('2027-01-28', 'Ego B', 10, { note: 'Addebito Amex 2027-01' }) });
+  assert.equal(riga(x.id)[11], 'Addebito Ego B 2027-01');
+});

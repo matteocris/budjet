@@ -220,6 +220,8 @@ function aggiungi_(ss, c, fatto) {
     }
   }
 
+  const avvisoCarta = righe.length === 1 ? completaAddebito_(righe[0], movimenti) : '';
+
   // ID nuovi. Il contatore ULTIMO_ID evita di riusare l'ID di un movimento eliminato.
   const props = PropertiesService.getScriptProperties();
   let prossimo = Math.max(maxId_(movimenti), Number(props.getProperty('ULTIMO_ID')) || 0) + 1;
@@ -244,6 +246,7 @@ function aggiungi_(ss, c, fatto) {
   const r = { ok: true, id: nuoviId[0], ids: nuoviId };
   if (idKm) { r.idKm = idKm; r.eccedenza = eccedenza; }
   fatto(r);
+  if (avvisoCarta) r.avvisi.push(avvisoCarta);
 
   // Da qui in poi il foglio è scritto: un errore diventa un avviso, mai un ok:false.
   const passo = function (nome, f) {
@@ -269,10 +272,13 @@ function modifica_(ss, c, fatto) {
   const sh = ss.getSheetByName(API.MOV);
   const riga = rigaDiId_(sh, c.id);
   if (riga.errore) return { ok: false, errore: riga.errore };
+  conservaCodice_(n.v, sh.getRange(riga.riga, MCOL.NOTE).getValue());
+  const avvisoCarta = completaAddebito_(n.v, leggiMovimenti_(sh).filter(function (m) { return m[MCOL.ID - 1] !== c.id; }));
   sh.getRange(riga.riga, MCOL.TIPO, 1, 9).setValues([valoriDaDaL_(n.v)]);
   sh.getRange(riga.riga, MCOL.DATA).setValue(n.v.data);
   const r = { ok: true, id: c.id };
   fatto(r);
+  if (avvisoCarta) r.avvisi.push(avvisoCarta);
   try { ordinaMovimenti_(sh); SpreadsheetApp.flush(); } catch (err) { r.avvisi.push('riordino: ' + err.message); }
   return r;
 }

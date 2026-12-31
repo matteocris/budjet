@@ -15,6 +15,7 @@ const ADDEBITI = {
   DAL: 20270101,        // i movimenti precedenti non contano
   PRIMO_MESE: [2027, 0], // primo mese di addebito (0 = gennaio)
   DA: 'Principale',
+  GIORNI_VICINI: 7,     // un giroconto a mano entro 7 giorni dall'addebito vale come addebito di quell'estratto
   GIORNI_AVVISO: 90,    // quanto indietro si guarda per gli avvisi
   // giorno: giorno dell'addebito (31 = ultimo del mese). chiusura: ultimo giorno dell'estratto nel mese
   // dell'addebito; 0 = l'estratto è il mese solare precedente.
@@ -123,6 +124,8 @@ function estrattiScaduti_(oggi) {
 
 /** Estratto che si addebita nel mese dato (0 = gennaio). Il giorno 0 di un mese è l'ultimo del mese prima. */
 function estratto_(carta, anno, mese) {
+  const primo = new Date(anno, mese, 1);
+  anno = primo.getFullYear(); mese = primo.getMonth(); // accetta anche il mese -1 o 12
   const ultimo = new Date(anno, mese + 1, 0).getDate();
   const sigla = anno + '-' + String(mese + 1).padStart(2, '0');
   return {
@@ -147,13 +150,72 @@ function totaleEstratto_(movimenti, e) {
   }, 0));
 }
 
-/** Giroconti già presenti per quell'estratto, riconosciuti dal codice nelle note. */
+/**
+ * Giroconti già presenti per quell'estratto: quelli con il codice nelle note; se mancano, quelli scritti a mano
+ * nel foglio senza alcun codice, dal Principale alla carta e vicini alla data di addebito.
+ */
 function addebitiDi_(movimenti, e) {
-  return movimenti.filter(function (r) {
-    if (r[MCOL.TIPO - 1] !== 'Giroconto') return false;
-    const note = String(r[MCOL.NOTE - 1]), i = note.indexOf(e.codice);
-    return i >= 0 && !/\d/.test(note.charAt(i + e.codice.length));
+  const dellaCarta = movimenti.filter(function (r) { return r[MCOL.TIPO - 1] === 'Giroconto' && r[MCOL.DEST - 1] === e.conto; });
+  const conCodice = dellaCarta.filter(function (r) { return codiceNelleNote_(r[MCOL.NOTE - 1], e.conto) === e.codice; });
+  if (conCodice.length) return conCodice;
+  return dellaCarta.filter(function (r) {
+    return r[MCOL.CONTO - 1] === ADDEBITI.DA && !pagamentoExtra_(r[MCOL.NOTE - 1]) && !codiceNelleNote_(r[MCOL.NOTE - 1], e.conto) &&
+      r[MCOL.DATA - 1] instanceof Date && distanzaGiorni_(r[MCOL.DATA - 1], e.addebito) <= ADDEBITI.GIORNI_VICINI;
   });
+}
+
+/** La parola "extra" nelle note: pagamento in più alla carta, che non sostituisce l'addebito dell'estratto. */
+function pagamentoExtra_(note) {
+  return /(^|[^a-zà-ù])extra([^a-zà-ù]|$)/i.test(String(note));
+}
+
+/** "Addebito Amex 2027-01" se le note contengono il codice di un estratto di quella carta, altrimenti ''. */
+function codiceNelleNote_(note, conto) {
+  const m = String(note).match(new RegExp('Addebito ' + conto + ' \\d{4}-\\d{2}(?!\\d)'));
+  return m ? m[0] : '';
+}
+
+/**
+ * Giroconto Principale → carta registrato a mano dall'app: aggiunge da solo codice e descrizione dell'estratto
+ * più vicino. Restituisce l'avviso per l'app: abbinato a quell'estratto (che non avrà il giroconto automatico),
+ * oppure estratto già addebitato (il nuovo resta un pagamento in più). Con "extra" nelle note non fa nulla.
+ */
+function completaAddebito_(v, movimenti) {
+  if (v.tipo !== 'Giroconto' || v.conto !== ADDEBITI.DA || codiceNelleNote_(v.note, v.dest) || pagamentoExtra_(v.note)) return '';
+  const carta = ADDEBITI.CARTE.filter(function (c) { return c.conto === v.dest; })[0];
+  if (!carta) return '';
+  const inizio = new Date(ADDEBITI.PRIMO_MESE[0], ADDEBITI.PRIMO_MESE[1], 1);
+  const vicini = [-1, 0, 1]
+    .map(function (k) { return estratto_(carta, v.data.getFullYear(), v.data.getMonth() + k); })
+    .filter(function (e) { return e.addebito >= inizio && distanzaGiorni_(v.data, e.addebito) <= ADDEBITI.GIORNI_VICINI; });
+  if (!vicini.length) return '';
+  const e = vicini[0];
+  const gia = addebitiDi_(movimenti, e);
+  if (gia.length) return e.codice + ' è già registrato (' + gia[0][MCOL.ID - 1] + '): ora i giroconti sono due';
+  v.note = [e.codice, v.note].filter(String).join(' · ');
+  if (!v.desc) v.desc = 'Addebito ' + v.dest;
+  return 'vale come ' + e.codice + ', quello automatico non verrà creato. Se è un pagamento in più, scrivi "extra" nelle note';
+}
+
+/**
+ * Modifica di un giroconto di addebito: il codice non si perde se dalle note viene cancellato. Si toglie invece
+ * se il movimento passa a un'altra carta o diventa un pagamento "extra".
+ */
+function conservaCodice_(v, notePrima) {
+  const extra = pagamentoExtra_(v.note);
+  ADDEBITI.CARTE.forEach(function (c) {
+    const codice = codiceNelleNote_(v.note, c.conto);
+    if (codice && (extra || v.tipo !== 'Giroconto' || v.dest !== c.conto)) {
+      v.note = v.note.replace(codice, '').replace(/^\s*·\s*/, '').trim();
+    }
+  });
+  if (extra || v.tipo !== 'Giroconto' || codiceNelleNote_(v.note, v.dest)) return;
+  const codice = codiceNelleNote_(notePrima, v.dest);
+  if (codice) v.note = [codice, v.note].filter(String).join(' · ');
+}
+
+function distanzaGiorni_(a, b) {
+  return Math.abs(Math.round((Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()) - Date.UTC(b.getFullYear(), b.getMonth(), b.getDate())) / 86400000));
 }
 
 function numeroData_(d) {
