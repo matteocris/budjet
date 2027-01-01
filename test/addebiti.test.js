@@ -17,13 +17,16 @@ function ambiente(elenco = [], opzioni = {}) {
   const categorie = new FintoFoglio('Categorie', [
     ['Chiave', 'Tipo', 'Categoria', 'Sottocategoria', 'Gruppo'],
     ...Object.entries(cat).map(([t, [c, s]]) => [`${c}|${s}`, t, c, s, 'Variabile']),
+    ...(opzioni.senzaAbbonamenti ? [] : [['Personale|Abbonamenti', 'Uscita', 'Personale', 'Abbonamenti', 'Fissa']]),
   ]);
   const ss = new FintoSS([mov, categorie]);
   const api = caricaApi({ ss, proprieta: { TOKEN }, ...opzioni });
   const righe = () => mov.dati.slice(1).filter((r) => r[0]);
   let n = 0;
   return {
-    api, righe,
+    api, righe, mov,
+    bolli: () => righe().filter((r) => /bollo/i.test(`${r[8]} ${r[11]}`)).reverse()
+      .map((r) => [iso(r[1]), r[3], r[4], r[6], r[7], r[8], r[9], r[11]]),
     gira: (oggi) => api.esegui('registraAddebiti_', ss, d(oggi)),
     avvisi: (oggi) => [...api.esegui('avvisiCarte_', righe(), d(oggi))],
     addebiti: () => righe().filter((r) => r[3] === 'Giroconto' && /^Addebito /.test(r[11])).reverse()
@@ -239,4 +242,198 @@ test('modifica: giroconto spostato su una carta o su un\'altra carta prende il c
   assert.equal(riga(x.id)[11], 'Addebito Amex 2027-01');
   a.invia('modifica', { id: x.id, movimento: giro('2027-01-28', 'Ego B', 10, { note: 'Addebito Amex 2027-01' }) });
   assert.equal(riga(x.id)[11], 'Addebito Ego B 2027-01');
+});
+
+/* ---------- Imposta di bollo ---------- */
+
+const BOLLO_GEN = ['2027-01-14', 'Uscita', 'Amex', 'Personale', 'Abbonamenti', 'Imposta di bollo Amex', 2, 'Bollo Amex 2027-01'];
+const rigaBollo = (a) => a.righe().find((r) => /bollo/i.test(`${r[8]} ${r[11]}`));
+const bolloAMano = (extra = {}) => ({ data: '2027-01-12', tipo: 'Uscita', conto: 'Amex', categoria: 'Personale',
+  sottocategoria: 'Abbonamenti', descrizione: 'bollo estratto conto', importo: 2, ...extra });
+
+test('bollo Amex: 77,46 e 77,47 no, 77,48 sì, e il giroconto lo comprende', () => {
+  for (const [spese, bolli, addebito] of [[77.46, [], 77.46], [77.47, [], 77.47], [77.48, [BOLLO_GEN], 79.48]]) {
+    const a = ambiente([['2027-01-05', 'Uscita', 'Amex', spese]]);
+    a.gira('2027-01-27');
+    assert.deepEqual(a.bolli(), bolli, String(spese));
+    assert.deepEqual(a.addebiti().map((x) => x[3]), [addebito]);
+    assert.deepEqual(a.avvisi('2027-01-28'), []);
+    assert.equal(new Set(a.righe().map((r) => r[0])).size, a.righe().length);
+  }
+});
+
+test('bollo: uno storno che riporta sotto soglia lo evita', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100], ['2027-01-07', 'Entrata', 'Amex', 22.53]]);
+  a.gira('2027-01-27');
+  assert.deepEqual([a.bolli(), a.addebiti()[0][3]], [[], 77.47]);
+});
+
+test('bollo: spento per Ego C ed Ego B', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Ego C', 500], ['2027-01-05', 'Uscita', 'Ego B', 500]]);
+  a.gira('2027-02-28');
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => x[3])], [[], [500, 500]]);
+});
+
+test('bollo: doppia esecuzione e memoria dello script persa, sempre uno solo', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+  a.gira('2027-01-27'); a.gira('2027-01-27');
+  for (const k of Object.keys(a.api.props)) if (/^(addebito|bollo):/.test(k)) delete a.api.props[k];
+  a.gira('2027-01-28');
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => x[3])], [[BOLLO_GEN], [102]]);
+  assert.deepEqual(a.avvisi('2027-01-28'), []);
+});
+
+test('bollo: giorni saltati, uno per estratto con la data e il mese giusti', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100], ['2027-01-20', 'Uscita', 'Amex', 76]]);
+  a.invia('aggiungi', { movimento: spesa('2027-02-14', 'Amex', 50) });
+  a.gira('2027-03-02');
+  assert.deepEqual(a.bolli().map((b) => [b[0], b[7]]), [['2027-01-14', 'Bollo Amex 2027-01'], ['2027-02-14', 'Bollo Amex 2027-02']]);
+  assert.deepEqual(a.addebiti().map((x) => x[3]), [102, 128]);
+});
+
+test('bollo: giro interrotto subito dopo averlo scritto, nessun doppione', () => {
+  let guasto = true;
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]], { guastoProprieta: (k) => guasto && k === 'bollo:Amex:2027-01' });
+  assert.throws(() => a.gira('2027-01-27'));
+  assert.deepEqual([a.bolli(), a.addebiti()], [[BOLLO_GEN], []]);
+  guasto = false;
+  a.gira('2027-01-28');
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => x[3])], [[BOLLO_GEN], [102]]);
+});
+
+test('bollo: giro interrotto prima del giroconto; se nel frattempo lo elimino non torna', () => {
+  for (const elimino of [false, true]) {
+    const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+    const scrivi = a.mov.scrivi;
+    a.mov.scrivi = function (r, c, x, ...altro) {
+      if (x === 'Giroconto') throw new Error('foglio giù (finto)');
+      return scrivi.call(this, r, c, x, ...altro);
+    };
+    assert.throws(() => a.gira('2027-01-27'), /foglio giù/);
+    assert.deepEqual([a.bolli(), a.addebiti()], [[BOLLO_GEN], []]);
+    a.mov.scrivi = scrivi;
+    if (elimino) a.invia('elimina', { id: rigaBollo(a)[0] });
+    a.gira('2027-01-28');
+    assert.deepEqual([a.bolli().length, a.addebiti().map((x) => x[3])], elimino ? [0, [100]] : [1, [102]]);
+    assert.deepEqual(a.avvisi('2027-01-28'), []);
+  }
+});
+
+test('bollo: giro interrotto dopo il giroconto, l\'estratto non si rielabora', () => {
+  let guasto = true;
+  const opzioni = { guastoProprieta: (k) => guasto && k === 'addebito:Amex:2027-01' };
+  // era sotto soglia: la spesa aggiunta dopo si segnala, non aggiunge il bollo
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 70]], opzioni);
+  assert.throws(() => a.gira('2027-01-27'));
+  guasto = false;
+  a.invia('aggiungi', { movimento: spesa('2027-01-10', 'Amex', 20) });
+  a.gira('2027-01-28');
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => x[3])], [[], [70]]);
+  assert.match(a.avvisi('2027-01-28')[0], /70,00 €.*90,00 €/);
+  // era sopra soglia: bollo eliminato prima del recupero, nessun falso avviso
+  guasto = true;
+  const b = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]], opzioni);
+  assert.throws(() => b.gira('2027-01-27'));
+  guasto = false;
+  b.invia('elimina', { id: rigaBollo(b)[0] });
+  b.gira('2027-01-28');
+  assert.deepEqual([b.bolli(), b.addebiti().map((x) => x[3]), b.avvisi('2027-01-28')], [[], [102], []]);
+});
+
+test('bollo già inserito a mano nel periodo: non se ne aggiunge un altro e non conta per la soglia', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+  a.invia('aggiungi', { movimento: bolloAMano() });
+  a.gira('2027-01-27');
+  assert.deepEqual([a.bolli().length, a.addebiti().map((x) => x[3])], [1, [102]]);
+  const b = ambiente([['2027-01-05', 'Uscita', 'Amex', 77]]);
+  b.invia('aggiungi', { movimento: bolloAMano({ descrizione: '', note: 'Bollo Amex' }) });
+  b.gira('2027-01-27');
+  assert.deepEqual([b.bolli().length, b.addebiti().map((x) => x[3])], [1, [79]]);
+  // soglia: il bollo di un altro estratto finito in questo periodo (76 + 2) non la fa superare
+  const c = ambiente([['2027-01-05', 'Uscita', 'Amex', 76]]);
+  c.invia('aggiungi', { movimento: bolloAMano({ note: 'Bollo Amex 2026-12' }) });
+  c.gira('2027-01-27');
+  assert.deepEqual([c.bolli().length, c.addebiti().map((x) => x[3])], [1, [78]]);
+  for (const descrizione of ['Bollo', 'Imposta di bollo', 'Bollo carta']) {
+    const d = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+    d.invia('aggiungi', { movimento: bolloAMano({ descrizione }) });
+    d.gira('2027-01-27');
+    assert.equal(d.bolli().length, 1, descrizione);
+  }
+});
+
+test('bollo: bollo auto, marca da bollo, francobolli, altri conti e altri periodi non sono il bollo Amex', () => {
+  for (const m of [{ descrizione: 'Bollo auto', importo: 150 }, { descrizione: 'Marca da bollo' }, { descrizione: 'Francobollo' },
+    { descrizione: 'Bollo fattura dentista' }, { descrizione: 'Imposta di bollo su fattura' }, { descrizione: 'Marca bollo' },
+    { descrizione: 'Visita: bollo' }, { descrizione: 'Imposta di bollo c/c' },
+    { conto: 'Ego C' }, { data: '2027-01-15' }, { data: '2027-01-15', note: 'Bollo Amex 2027-02' }]) {
+    const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+    a.invia('aggiungi', { movimento: bolloAMano(m) });
+    a.gira('2027-01-27');
+    assert.equal(a.bolli().filter((b) => b[7] === 'Bollo Amex 2027-01').length, 1, JSON.stringify(m));
+  }
+});
+
+test('bollo eliminato o corretto dopo l\'elaborazione: resta com\'è, nessun avviso', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+  a.gira('2027-01-27');
+  const id = rigaBollo(a)[0];
+  a.invia('modifica', { id, movimento: bolloAMano({ descrizione: 'Tassa', importo: 3, note: '' }) }); // non si riconosce più dal testo
+  a.gira('2027-01-28');
+  assert.deepEqual([a.righe().length, a.righe().find((r) => r[0] === id)[9], a.avvisi('2027-01-28')], [3, 3, []]);
+  a.invia('elimina', { id });
+  a.gira('2027-01-29');
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => x[3]), a.avvisi('2027-01-29')], [[], [102], []]);
+  // un cambiamento vero delle spese si segnala ancora
+  a.invia('aggiungi', { movimento: spesa('2027-01-10', 'Amex', 5) });
+  assert.match(a.avvisi('2027-01-29')[0], /cambiate da 100,00 € a 105,00 €/);
+});
+
+test('bollo con giroconto registrato a mano: si aggiunge, il giroconto non cambia, avviso se non lo comprende', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+  const g = a.invia('aggiungi', { movimento: giro('2027-01-26', 'Amex', 100) });
+  a.gira('2027-01-27');
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => x[3])], [[BOLLO_GEN], [100]]);
+  const avvisi = a.avvisi('2027-01-28');
+  assert.equal(avvisi.length, 1);
+  assert.match(avvisi[0], new RegExp(`${g.id} di 100,00 € non comprende l'imposta di bollo.*102,00 €`));
+  a.invia('modifica', { id: g.id, movimento: giro('2027-01-26', 'Amex', 102) });
+  assert.deepEqual(a.avvisi('2027-01-28'), []);
+  a.invia('modifica', { id: g.id, movimento: giro('2027-01-26', 'Amex', 100) });
+  a.invia('elimina', { id: rigaBollo(a)[0] });
+  assert.deepEqual(a.avvisi('2027-01-28'), []);
+
+  const b = ambiente([['2027-01-05', 'Uscita', 'Amex', 100]]);
+  b.invia('aggiungi', { movimento: giro('2027-01-26', 'Amex', 102) });
+  b.gira('2027-01-27');
+  assert.deepEqual([b.bolli(), b.avvisi('2027-01-28')], [[BOLLO_GEN], []]);
+});
+
+test('bollo: se la categoria non esiste più, errore e Amex rimandata; le altre carte vanno avanti', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 100], ['2027-01-05', 'Uscita', 'Ego B', 20], ['2027-01-05', 'Uscita', 'Ego C', 30]], { senzaAbbonamenti: true });
+  assert.throws(() => a.gira('2027-02-28'), /Personale \/ Abbonamenti/);
+  assert.deepEqual([a.bolli(), a.addebiti().map((x) => [x[2], x[3]])], [[], [['Ego C', 30], ['Ego B', 20]]]);
+  assert.match(a.avvisi('2027-02-28')[0], /Amex.*non è ancora stato registrato/);
+});
+
+test('bollo inserito a mano dopo l\'elaborazione: avviso che il giroconto non lo comprende, non "spese cambiate"', () => {
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 70]]);
+  a.gira('2027-01-27');
+  a.invia('aggiungi', { movimento: bolloAMano() });
+  a.gira('2027-01-28');
+  const avvisi = a.avvisi('2027-01-28');
+  assert.equal(avvisi.length, 1);
+  assert.match(avvisi[0], /di 70,00 € non comprende l'imposta di bollo.*72,00 €.*correggi/i);
+});
+
+test('bollo inserito a mano dopo un giro interrotto: le spese non risultano cambiate', () => {
+  let guasto = true;
+  const a = ambiente([['2027-01-05', 'Uscita', 'Amex', 70]], { guastoProprieta: (k) => guasto && k === 'addebito:Amex:2027-01' });
+  assert.throws(() => a.gira('2027-01-27'));
+  guasto = false;
+  a.invia('aggiungi', { movimento: bolloAMano() });
+  a.gira('2027-01-28');
+  const avvisi = a.avvisi('2027-01-28');
+  assert.equal(avvisi.length, 1);
+  assert.match(avvisi[0], /non comprende l'imposta di bollo/);
 });

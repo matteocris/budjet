@@ -9,6 +9,10 @@
  * Un estratto si elabora una volta sola. Lo si riconosce dal codice nelle note ("Addebito Amex 2027-01",
  * con il mese dell'addebito) e dalla proprietà "addebito:Amex:2027-01", che ricorda anche il totale di allora:
  * così un importo corretto a mano resta com'è e una spesa cambiata dopo viene solo segnalata.
+ *
+ * Imposta di bollo (solo le carte con "bollo"): se le spese dell'estratto, bollo escluso, superano la soglia,
+ * prima del giroconto si aggiunge una Uscita sulla carta alla data di chiusura, con "Bollo Amex 2027-01" nelle
+ * note e la proprietà "bollo:Amex:2027-01", che ne ricorda ID e importo. Anche il bollo si scrive una volta sola.
  */
 
 const ADDEBITI = {
@@ -19,11 +23,14 @@ const ADDEBITI = {
   GIORNI_AVVISO: 90,    // quanto indietro si guarda per gli avvisi
   // giorno: giorno dell'addebito (31 = ultimo del mese). chiusura: ultimo giorno dell'estratto nel mese
   // dell'addebito; 0 = l'estratto è il mese solare precedente.
+  // bollo: si aggiunge solo se le spese superano la soglia (la soglia esatta non basta); null = spento.
   CARTE: [
-    { conto: 'Amex', giorno: 27, chiusura: 14 },
-    { conto: 'Ego C', giorno: 10, chiusura: 0 },
-    { conto: 'Ego B', giorno: 31, chiusura: 0 }
-  ]
+    { conto: 'Amex', giorno: 27, chiusura: 14, bollo: { soglia: 77.47, importo: 2 } },
+    { conto: 'Ego C', giorno: 10, chiusura: 0, bollo: null },
+    { conto: 'Ego B', giorno: 31, chiusura: 0, bollo: null }
+  ],
+  BOLLO_CAT: 'Personale',
+  BOLLO_SUB: 'Abbonamenti'
 };
 
 /** Funzione dell'attivatore giornaliero. Se fallisce, Google avvisa per email e il giorno dopo si recupera. */
@@ -36,20 +43,48 @@ function registraAddebiti_(ss, oggi) {
   if (!lock.tryLock(30000)) throw new Error('foglio occupato: addebiti rimandati al prossimo giro');
   try {
     const sh = ss.getSheetByName(API.MOV);
-    const movimenti = leggiMovimenti_(sh);
+    let movimenti = leggiMovimenti_(sh);
     const props = PropertiesService.getScriptProperties();
     const fatti = props.getProperties();
     let prossimo = Math.max(maxId_(movimenti), Number(fatti.ULTIMO_ID) || 0) + 1;
-    const creati = [];
+    const creati = [], rimandati = [];
     estrattiScaduti_(oggi).forEach(function (e) {
       if (fatti[e.chiave]) return;
-      let totale = totaleEstratto_(movimenti, e);
       let id = null;
       const esistenti = addebitiDi_(movimenti, e);
+      // Creato da qui ma non ricordato: giro interrotto a metà, l'estratto è già stato elaborato.
+      const interrotto = esistenti.length > 0 && String(esistenti[0][MCOL.NOTE - 1]).indexOf(e.codice + ' · spese dal ') >= 0;
+
+      let bollo = bolloRicordato_(fatti, e);
+      let compreso = bollo; // il bollo che il giroconto comprende
+      if (e.bollo && !bollo) {
+        const presente = movimenti.filter(function (r) { return eBollo_(r, e); })[0];
+        if (presente) {
+          bollo = { id: String(presente[MCOL.ID - 1]), importo: arrotonda_(Number(presente[MCOL.IMPORTO - 1]) || 0) };
+          // Dopo un giro interrotto, un bollo senza il codice è stato inserito a mano più tardi.
+          if (!interrotto || String(presente[MCOL.NOTE - 1]).indexOf(e.codiceBollo) >= 0) compreso = bollo;
+        } else if (!interrotto && speseEstratto_(movimenti, e, null) > e.bollo.soglia) {
+          if (!categoriaBollo_(ss)) {
+            // Solo questo estratto aspetta: le altre carte vanno avanti, l'errore si dà alla fine.
+            rimandati.push(e.codice + ' rimandato: per l\'imposta di bollo manca ' + ADDEBITI.BOLLO_CAT + ' / ' + ADDEBITI.BOLLO_SUB + ' in Categorie');
+            return;
+          }
+          compreso = bollo = { id: formatId_(prossimo), importo: e.bollo.importo };
+          scriviBollo_(sh, e, bollo);
+          prossimo++;
+          props.setProperty('ULTIMO_ID', String(prossimo - 1));
+          creati.push(bollo.id);
+          movimenti = leggiMovimenti_(sh);
+        }
+        if (bollo) props.setProperty(e.chiaveBollo, JSON.stringify(bollo));
+      }
+
+      const totale = totaleEstratto_(movimenti, e);
+      let spese = speseEstratto_(movimenti, e, bollo);
       if (esistenti.length) {
         id = String(esistenti[0][MCOL.ID - 1]);
-        // Creato da qui ma non ricordato (giro interrotto a metà): vale il totale di allora, cioè il suo importo.
-        if (String(esistenti[0][MCOL.NOTE - 1]).indexOf(e.codice + ' · spese dal ') >= 0) totale = arrotonda_(Number(esistenti[0][MCOL.IMPORTO - 1]) || 0);
+        // Giro interrotto: valgono le spese di allora, cioè l'importo del giroconto meno il bollo.
+        if (interrotto) spese = arrotonda_((Number(esistenti[0][MCOL.IMPORTO - 1]) || 0) - (compreso ? compreso.importo : 0));
       } else if (totale > 0) {
         id = formatId_(prossimo++);
         scriviInFondo_(sh, [{
@@ -61,16 +96,33 @@ function registraAddebiti_(ss, oggi) {
         props.setProperty('ULTIMO_ID', String(prossimo - 1));
         creati.push(id);
       }
-      props.setProperty(e.chiave, JSON.stringify({ totale: totale, id: id }));
+      // totale: le spese senza bollo, così aggiungerlo, correggerlo o eliminarlo non sembra una spesa cambiata.
+      // conBollo: il giroconto è stato creato da qui con il bollo dentro.
+      props.setProperty(e.chiave, JSON.stringify({ totale: spese, id: id, conBollo: !!compreso && !(esistenti.length && !interrotto) }));
     });
     if (creati.length) {
       ordinaMovimenti_(sh);
       SpreadsheetApp.flush();
     }
+    if (rimandati.length) throw new Error(rimandati.join('; '));
     return creati;
   } finally {
     lock.releaseLock();
   }
+}
+
+function categoriaBollo_(ss) {
+  return leggiCategorie_(ss).righe.some(function (c) {
+    return c.tipo === 'Uscita' && c.categoria === ADDEBITI.BOLLO_CAT && c.sottocategoria === ADDEBITI.BOLLO_SUB;
+  });
+}
+
+function scriviBollo_(sh, e, bollo) {
+  scriviInFondo_(sh, [{
+    data: e.al, tipo: 'Uscita', conto: e.conto, dest: '', categoria: ADDEBITI.BOLLO_CAT, sotto: ADDEBITI.BOLLO_SUB,
+    desc: 'Imposta di bollo ' + e.conto, importo: bollo.importo, stato: '', note: e.codiceBollo
+  }], [bollo.id]);
+  SpreadsheetApp.flush();
 }
 
 /** Per lo stato dell'app: un guasto qui non deve impedire di leggere il resto. */
@@ -80,7 +132,7 @@ function avvisiCarteSicuri_(movimenti, oggi) {
   }
 }
 
-/** Avvisi per l'app: storni oltre le spese, spese cambiate dopo l'addebito, addebito non ancora registrato. */
+/** Avvisi per l'app: storni oltre le spese, spese cambiate dopo l'addebito, addebito non ancora registrato, bollo fuori dal giroconto. */
 function avvisiCarte_(movimenti, oggi) {
   const fatti = PropertiesService.getScriptProperties().getProperties();
   const limite = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - ADDEBITI.GIORNI_AVVISO);
@@ -97,13 +149,18 @@ function avvisiCarte_(movimenti, oggi) {
       return;
     }
     const prima = JSON.parse(fatti[e.chiave]);
+    const spese = speseEstratto_(movimenti, e, bolloRicordato_(fatti, e));
+    const bollo = arrotonda_(totale - spese);
     const importo = giroconto ? arrotonda_(Number(giroconto[MCOL.IMPORTO - 1]) || 0) : null;
     const resta = giroconto ? ' Il giroconto ' + giroconto[MCOL.ID - 1] + ' resta di ' + euro_(importo) + '.'
       : prima.id ? ' Il giroconto ' + prima.id + ' non c\'è più e non viene ricreato.' : ' Nessun giroconto creato.';
     if (totale < 0) {
       avvisi.push(nome + 'gli storni superano le spese di ' + euro_(-totale) + '.' + resta);
-    } else if (totale !== prima.totale && totale !== importo) {
-      avvisi.push(nome + 'le spese dell\'estratto sono cambiate da ' + euro_(prima.totale) + ' a ' + euro_(totale) + '.' + resta);
+    } else if (spese !== prima.totale && totale !== importo) {
+      avvisi.push(nome + 'le spese dell\'estratto' + (bollo ? ' (senza il bollo)' : '') + ' sono cambiate da ' + euro_(prima.totale) + ' a ' + euro_(spese) + '.' + resta);
+    } else if (!prima.conBollo && giroconto && bollo > 0 && importo < totale) {
+      avvisi.push(nome + 'il giroconto ' + giroconto[MCOL.ID - 1] + ' di ' + euro_(importo) + ' non comprende l\'imposta di bollo di ' + euro_(bollo) +
+        '. Con il bollo l\'estratto è di ' + euro_(totale) + ': se è stato addebitato così, correggi l\'importo del giroconto.');
     }
   });
   return avvisi;
@@ -134,7 +191,10 @@ function estratto_(carta, anno, mese) {
     al: new Date(anno, mese, carta.chiusura),
     addebito: new Date(anno, mese, Math.min(carta.giorno, ultimo)),
     codice: 'Addebito ' + carta.conto + ' ' + sigla,
-    chiave: 'addebito:' + carta.conto + ':' + sigla
+    chiave: 'addebito:' + carta.conto + ':' + sigla,
+    bollo: carta.bollo,
+    codiceBollo: 'Bollo ' + carta.conto + ' ' + sigla,
+    chiaveBollo: 'bollo:' + carta.conto + ':' + sigla
   };
 }
 
@@ -148,6 +208,42 @@ function totaleEstratto_(movimenti, e) {
     const importo = Number(r[MCOL.IMPORTO - 1]) || 0;
     return tot + (tipo === 'Uscita' ? importo : tipo === 'Entrata' ? -importo : 0);
   }, 0));
+}
+
+/** Totale dell'estratto senza i bolli, riconosciuti dal testo o dall'ID ricordato. */
+function speseEstratto_(movimenti, e, bollo) {
+  return totaleEstratto_(movimenti.filter(function (r) {
+    return !(bollo && String(r[MCOL.ID - 1]) === bollo.id) && !testoBollo_(r, e);
+  }), e);
+}
+
+/** { id, importo } del bollo già messo (o trovato) per quell'estratto, anche se poi è stato eliminato; altrimenti null. */
+function bolloRicordato_(fatti, e) {
+  return fatti[e.chiaveBollo] ? JSON.parse(fatti[e.chiaveBollo]) : null;
+}
+
+/** Il bollo di quell'estratto: con il suo codice nelle note, oppure scritto a mano, senza codice, nel periodo. */
+function eBollo_(r, e) {
+  if (!testoBollo_(r, e)) return false;
+  const codice = String(r[MCOL.NOTE - 1]).match(new RegExp('Bollo ' + e.conto + ' \\d{4}-\\d{2}(?!\\d)'));
+  if (codice) return codice[0] === e.codiceBollo;
+  const data = r[MCOL.DATA - 1];
+  return data instanceof Date && numeroData_(data) >= numeroData_(e.dal) && numeroData_(data) <= numeroData_(e.al);
+}
+
+/**
+ * Uscita della carta che è l'imposta di bollo dell'estratto: "bollo Amex" con qualsiasi importo, oppure l'importo del
+ * bollo con "imposta di bollo", "bollo carta", "bollo estratto conto" o solo "bollo". Nel dubbio non lo è: il bollo su
+ * una fattura, per esempio, ha lo stesso importo.
+ */
+function testoBollo_(r, e) {
+  if (!e.bollo || r[MCOL.TIPO - 1] !== 'Uscita' || r[MCOL.CONTO - 1] !== e.conto) return false;
+  const campi = [String(r[MCOL.DESC - 1]).trim(), String(r[MCOL.NOTE - 1]).trim()];
+  const testo = campi.join(' · ');
+  if (new RegExp('(^|[^a-zà-ù])bollo ' + e.conto, 'i').test(testo)) return true;
+  if (Number(r[MCOL.IMPORTO - 1]) !== e.bollo.importo || /fattur|ricevut|marc(a|he)|c\/c/i.test(testo)) return false;
+  return /imposta di bollo|(^|[^a-zà-ù])bollo (della |dell'|di )?(carta|estratto)/i.test(testo) ||
+    campi.some(function (x) { return /^bollo$/i.test(x); });
 }
 
 /**
